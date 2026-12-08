@@ -1,0 +1,73 @@
+formula = "ck-grill"
+description = "Turn a vague idea into a goal, constraints and open questions, one question at a time."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.idea]
+description = "The idea, in the words of the user"
+required = true
+
+[[steps]]
+id = "calibrate"
+title = "Read the idea: {{idea}}"
+description = '''
+Idea: {{idea}}
+
+Skip this formula for a small, clear change. Close the steps and go on
+with `ck-spec` or `ck-build`.
+
+Read the goal and the constraints that exist, and the code that the idea
+touches. Never ask what you can find there.
+
+Judge three things from what the user wrote: how well they know the
+subject, how settled the idea is, and how hard they want to be challenged.
+Ask about the last one only if you cannot tell. Go easy on an idea that is
+still forming, and press hard on a plan that is about to be built.
+'''
+
+[[steps]]
+id = "ask"
+title = "Ask one question at a time"
+needs = ["calibrate"]
+description = '''
+Work down this list, and skip whatever is clear already:
+
+1. Goal: what must it do, in one sentence?
+2. Done: what can we observe that shows it works?
+3. Limits of the work: what is left out on purpose?
+4. Fixed choices: which technology or pattern is required, and which is
+   forbidden?
+5. Surface: which command, API, file or setting does the outside world
+   use?
+6. Edge: which input breaks the simple case?
+7. Unknown: what do we not know yet?
+
+Ask one question per message. Recommend an answer, give the reason in one
+sentence, and offer the alternatives. Then wait. The user decides, and you
+only recommend.
+
+An answer that nobody has becomes a spike. Never turn a guess into a
+constraint.
+
+Stop as soon as all of these hold:
+
+- The goal is one sentence with one meaning.
+- Every limit that the user stated or implied is written down.
+- Every unknown that blocks work is answered or is a spike.
+'''
+
+[[steps]]
+id = "hand-over"
+title = "Hand the answers to ck-spec"
+needs = ["ask"]
+description = '''
+Write a short summary with the goal, the constraints, the interfaces, the
+behavior that should become invariants, and the open questions that become
+spikes. Use the answers of the user and add nothing.
+
+This formula writes nothing to Beads. Start `ck-spec` with this summary as
+its request, and with `mode=new` if the project has no goal yet. Its
+approval step shows the user the exact text. Then suggest `ck-spike` for
+each question that the outside world must answer.
+'''

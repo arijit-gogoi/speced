@@ -72,12 +72,12 @@ bd supersede <old> --with <new>               # then move the links, see below
 |---|---|---|
 | sharpen a vague idea | `ck-grill` | nothing; it hands its answers to `ck-spec` |
 | write or change the spec | `ck-spec` | every kind |
-| answer a question with facts | `ck-spike` | its spike, and new findings |
+| answer a question with facts | `ck-spike` | its spike, new findings, and links to them |
 | test a plan before risky work | `ck-review` | gates; it hands new invariants to `ck-spec` |
 | build a task | `ck-build` | the status of tasks, gates, code |
 | compare the spec with the code | `ck-check` | nothing |
 | record a bug or a failed test | `ck-backprop` | new bugs and invariants |
-| improve the design of a module | `ck-deepen` | code; it hands spec changes to `ck-spec` |
+| improve the design of a module | `ck-deepen` | nothing; `ck-spec` and `ck-build` make the changes |
 
 ```
 bd formula show <formula>                      # its variables

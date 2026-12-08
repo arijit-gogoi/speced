@@ -1,0 +1,95 @@
+formula = "ck-spike"
+description = "Answer one question within a time limit, and record the answer as findings with sources."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.question]
+description = "The ID of a spike, or a new question"
+required = true
+
+[vars.minutes]
+description = "The time limit in minutes, unless the spike has its own estimate"
+default = "30"
+
+[[steps]]
+id = "scope"
+title = "Make the question answerable: {{question}}"
+description = '''
+Question: {{question}}
+
+First look for the answer in the repo and in the findings:
+`bd list --type finding --status pinned` and
+`bd query "description=<word>"`. If it is there, tell the user and stop.
+
+If this is a spike already, read it with `bd show <spike> --json`, and see
+what waits for it with `bd dep list <spike> --direction up`. If not,
+create it:
+
+1. `bd create "<question>" --id <p>-s<n> -t spike --estimate {{minutes}} -d "<why it matters>"`
+2. For each task that waits for the answer: `bd dep add <task> <spike>`
+
+Split a vague question into one to three exact ones that a source or an
+experiment can answer. Write them in the spike with
+`bd note <spike> "<questions>"`.
+
+Claim it with `bd update <spike> --claim`. The time limit is the estimate
+of the spike, or {{minutes}} minutes.
+'''
+
+[[steps]]
+id = "gather"
+title = "Find the answer"
+needs = ["scope"]
+description = '''
+Prefer the first source: official documentation, the source code, the
+standard, the paper. For anything that matters, find a second, independent
+source. If you can run an experiment, do so in a scratch folder, and keep
+its code out of the project.
+
+For a large search, a sub-agent may read the sources and return only the
+answers with their sources. This is the only formula that uses sub-agents
+to do its work.
+
+Answer only the questions in the spike. Stop when they are answered or
+when the time limit is reached.
+'''
+
+[[steps]]
+id = "record"
+title = "Record the findings"
+needs = ["gather"]
+description = '''
+Create one finding for each answer. Give it a title that states the fact,
+and end its text with the source:
+`bd create "<fact>" --id <p>-f<n> -t finding --status pinned -d "<fact in full>. Source: <source>" --deps "discovered-from:<spike>"`
+
+- A source is a URL, a document with its section, or a command with its
+  version and date. Copy names and versions exactly.
+- If you could not check an answer, start its text with "Not verified:"
+  and say why. Never write it as a fact.
+- If sources disagree, record both and ask the user to choose.
+- For each task that waits for the spike and needs the finding, run
+  `bd dep add <task> <finding> -t tracks`. The task then shows the text of
+  the finding.
+
+This formula writes only its spike, new findings, and links to them. If an
+answer changes a goal, constraint, interface or invariant, hand that to
+`ck-spec`.
+'''
+
+[[steps]]
+id = "close"
+title = "Close the spike"
+needs = ["record"]
+description = '''
+If the questions are answered, run
+`bd close <spike> --reason "Answered by <findings>"`. This unblocks the
+tasks that waited.
+
+If they are not, do not close the spike. Add a note with what you learned
+and what is missing, and run `bd unclaim <spike>`. Ask the user whether to
+spend more time, go on without the answer, or drop the work.
+
+Tell the user the answer, how sure it is, and what is ready now.
+'''
