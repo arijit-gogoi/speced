@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use serde_json::{Value, json};
 
@@ -44,6 +46,19 @@ impl Error {
         }
     }
 
+    /// A file or folder could not be used. `action` is a verb such as "read".
+    pub(crate) fn file(action: &str, path: &Path, err: &std::io::Error) -> Self {
+        Self::failure(
+            "file_failed",
+            format!("Cannot {action} {}: {err}", path.display()),
+            "Check that the path is free and that you may write there, then try again.",
+        )
+    }
+
+    pub fn code(&self) -> &'static str {
+        self.code
+    }
+
     pub fn exit_code(&self) -> u8 {
         self.exit_code
     }
@@ -54,6 +69,24 @@ impl Error {
 
     pub fn to_json(&self) -> Value {
         json!({"error": {"code": self.code, "message": self.message, "fix": self.fix}})
+    }
+}
+
+/// Commands check their input first, so an error from SQLite is about the database itself.
+impl From<rusqlite::Error> for Error {
+    fn from(err: rusqlite::Error) -> Self {
+        match err.sqlite_error_code() {
+            Some(rusqlite::ErrorCode::DatabaseBusy) => Self::failure(
+                "database_busy",
+                "Another process is writing to the database.",
+                "Run the same command again.",
+            ),
+            _ => Self::failure(
+                "database_failed",
+                format!("The database reported a problem: {err}"),
+                "Check that .speced/spec.db is a file you can write to and that the disk has space.",
+            ),
+        }
     }
 }
 
@@ -70,11 +103,15 @@ fn clap_message(err: &clap::Error) -> String {
 }
 
 fn suggestion(err: &clap::Error) -> Option<&str> {
-    [ContextKind::SuggestedSubcommand, ContextKind::SuggestedArg]
-        .into_iter()
-        .find_map(|kind| match err.get(kind)? {
-            ContextValue::String(name) => Some(name.as_str()),
-            ContextValue::Strings(names) => names.first().map(String::as_str),
-            _ => None,
-        })
+    [
+        ContextKind::SuggestedSubcommand,
+        ContextKind::SuggestedArg,
+        ContextKind::SuggestedValue,
+    ]
+    .into_iter()
+    .find_map(|kind| match err.get(kind)? {
+        ContextValue::String(name) => Some(name.as_str()),
+        ContextValue::Strings(names) => names.first().map(String::as_str),
+        _ => None,
+    })
 }

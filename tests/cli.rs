@@ -11,6 +11,20 @@ fn spc(args: &[&str]) -> Output {
         .expect("spc starts")
 }
 
+/// `init` refuses to run here, which gives a failure to look at.
+fn spc_outside_a_repo(args: &[&str]) -> Output {
+    let temp = tempfile::TempDir::new().unwrap();
+    // Git always looks in the current folder, so the ceiling has to be the one above it.
+    let dir = temp.path().join("outside");
+    std::fs::create_dir(&dir).unwrap();
+    Command::new(env!("CARGO_BIN_EXE_spc"))
+        .args(args)
+        .current_dir(&dir)
+        .env("GIT_CEILING_DIRECTORIES", temp.path())
+        .output()
+        .expect("spc starts")
+}
+
 fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).expect("stderr is UTF-8")
 }
@@ -22,7 +36,7 @@ fn json_error(output: &Output) -> Value {
 
 #[test]
 fn a_refused_command_says_how_to_fix_it_in_text() {
-    let output = spc(&["init"]);
+    let output = spc_outside_a_repo(&["init"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
     let text = stderr(&output);
@@ -32,11 +46,11 @@ fn a_refused_command_says_how_to_fix_it_in_text() {
 
 #[test]
 fn a_refused_command_says_how_to_fix_it_in_json() {
-    let output = spc(&["init", "--json"]);
+    let output = spc_outside_a_repo(&["init", "--json"]);
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
     let error = json_error(&output);
-    assert_eq!(error["code"], "not_built");
+    assert_eq!(error["code"], "no_repo");
     assert!(!error["message"].as_str().unwrap().is_empty());
     assert!(!error["fix"].as_str().unwrap().is_empty());
 }

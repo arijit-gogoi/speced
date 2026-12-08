@@ -1,8 +1,17 @@
 //! `spc` keeps a project's spec in SQLite. `SPEC.md` holds the rules it follows.
 
+mod change;
 mod cli;
+pub mod db;
 mod error;
+mod history;
+mod init;
+mod item;
+mod lookup;
+mod name;
 mod output;
+pub mod repo;
+mod text;
 
 pub use error::Error;
 pub use output::{Outcome, Output};
