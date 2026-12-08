@@ -67,8 +67,8 @@ plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/` and
 
 - Until `speced-e4z.9` is closed, the spec of this repo is still `SPEC.md`. Read it before any work.
   Its section T stays empty, because tasks live only in Beads.
-- `bd formula list` shows which formulas exist. The others named in `.beads/PRIME.md` are still being
-  written.
+- `bd formula list` shows the formulas. `speced-e4z.8` tries them together on a real change.
+  In a formula, keep lines under 75 characters and code blocks under 55, because `bd show` wraps them.
 - Write spec text in plain English, without cavekit's symbols.
 - Try every `bd` command in a scratch repo before a formula or `PRIME.md` relies on it.
 - Agents may commit finished work in this repo. Ask the user before any push.

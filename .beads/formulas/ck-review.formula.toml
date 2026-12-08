@@ -1,0 +1,114 @@
+formula = "ck-review"
+description = "Try to refute a plan before it is built. Ends in GO or NO-GO."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.target]
+description = "The ID of an epic or a task, or all for the whole spec"
+required = true
+
+[[steps]]
+id = "read"
+title = "Read the spec of {{target}}"
+description = '''
+Target: {{target}}
+
+Skip this formula for a small change that is easy to undo. A review of a
+trivial change only invents problems.
+
+Read the items themselves, not your memory of the conversation:
+
+1. The goal and all constraints:
+   `bd list --type goal --status pinned --json`, then the same with
+   `--type constraint --limit 0`
+2. For an epic: `bd show <epic> --json`, and its tasks with
+   `bd list --parent <epic> --limit 0`
+3. Each task in scope that is not closed: `bd show <task> --json`
+
+For `all`, do this for every open epic, and for the open tasks that have
+none.
+
+Look for gates from an earlier review with `bd show <task>`. Their titles
+start with "Review:". Check first whether the problem that each one names
+is solved.
+'''
+
+[[steps]]
+id = "evidence"
+title = "Collect evidence"
+needs = ["read"]
+description = '''
+Review as a senior engineer who doubts this plan. Evidence gives you that
+role, so collect it first:
+
+- The code: read the modules that the plan touches, and those that call
+  them.
+- The findings: a decision that contradicts one is a problem.
+- Current practice: look up every claim about a library, a standard or a
+  best practice that you are not sure of.
+'''
+
+[[steps]]
+id = "refute"
+title = "Try to refute the plan"
+needs = ["evidence"]
+description = '''
+For each of these, look for the case where the plan breaks:
+
+1. Goal: does it solve the real problem, or only something close to it?
+2. Missing invariant: what can go wrong that no invariant catches? Most
+   problems are here.
+3. Interface: does it match what its callers expect? Name the caller.
+4. Constraints: do two of them contradict each other, or a finding?
+5. Edge: which input, order, failure or concurrent use does no task cover?
+6. Size of tasks: is one too vague to start, or too small to matter?
+
+Give every problem a file and line, an item ID or a source as evidence,
+and one class:
+
+- BLOCK: building this plan ships a real defect.
+- HARDEN: a new or sharper invariant prevents the problem. Draft it with
+  its test.
+- NOTE: good to know. A problem without evidence is always a NOTE, marked
+  "not verified".
+
+Do not replace the goal of the user with your own.
+'''
+
+[[steps]]
+id = "verdict"
+title = "Give the verdict: GO or NO-GO"
+needs = ["refute"]
+description = '''
+The verdict is NO-GO if there is at least one BLOCK, and GO otherwise.
+
+For NO-GO, put a gate on every open task that a BLOCK affects, also if it
+is claimed already:
+`bd gate create --blocks <task> --title "Review: <task>" --reason "<problem, evidence, and what solves it>"`
+
+Use one gate for each problem and task, so that each can be resolved
+alone. If the problem is in the goal or in a constraint, it affects every
+open task in scope. Then run `bd ready --exclude-type epic`, and check
+that none of these tasks is listed.
+
+If a gate of an earlier review names a problem that is now solved, resolve
+it: `bd gate resolve <gate> --reason "<what solved it>"`. If the user
+accepts the risk instead, use their words as the reason. Resolve no other
+gate.
+
+This formula changes only its own gates.
+'''
+
+[[steps]]
+id = "hand-over"
+title = "Report and hand over"
+needs = ["verdict"]
+description = '''
+Tell the user the verdict first. Then list every BLOCK, HARDEN and NOTE
+with its evidence, and name the tasks that now have a gate.
+
+Offer to run `ck-spec` with the drafted invariants and the changes that
+solve each BLOCK. After a NO-GO, run `ck-review` again when those changes
+are made.
+'''

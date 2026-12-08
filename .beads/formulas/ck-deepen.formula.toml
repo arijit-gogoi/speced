@@ -1,0 +1,106 @@
+formula = "ck-deepen"
+description = "Give one module a smaller interface that hides more, without changing behavior."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.module]
+description = "The module to improve, or the word shallowest to look for one"
+default = "shallowest"
+
+[[steps]]
+id = "baseline"
+title = "Check that this is a good moment"
+description = '''
+Run the full test suite. Stop if a test fails.
+
+Run `bd list --status in_progress`. Stop if the work listed there touches
+the same code, or if the user is in a hurry. This is for spare time.
+
+Keep the list of tests that passed, for the last step.
+'''
+
+[[steps]]
+id = "choose"
+title = "Choose one module: {{module}}"
+needs = ["baseline"]
+description = '''
+Module: {{module}}
+
+A deep module hides much behind a small interface. A shallow one is as
+hard to use as to write. Choose exactly one. If none is named, take the
+shallowest one that the spec touches. Look for:
+
+- a function that only passes its arguments on
+- a caller that must set several options correctly
+- the same idea repeated in two layers
+- a change that always touches many files
+- a bug that came from a confusing interface:
+  `bd list --all --type bug --limit 0`
+
+State the defect in one or two sentences, with file and line. It must
+cause real trouble: many files to change, much to remember, or a hidden
+fact that callers must know. If you find no such defect, tell the user and
+stop.
+'''
+
+[[steps]]
+id = "design"
+title = "Design the deeper module"
+needs = ["choose"]
+description = '''
+Look for a better shape in the good modules of this project first. If you
+need facts from outside, run `ck-spike`.
+
+These usually help:
+
+- Move the hard part inside, and give callers the simple way.
+- Shape the interface so that an error cannot happen.
+- Keep each decision in one module.
+- Use one general function in place of several special ones.
+
+Do not add a layer for code that is used once. The new interface must be
+smaller than the old one. Write down both.
+'''
+
+[[steps]]
+id = "spec"
+title = "Hand the design to ck-spec"
+needs = ["design"]
+description = '''
+Run `ck-spec` with:
+
+- the interface, if the outside world uses this module
+- an invariant, with its test, that keeps the module deep
+- one task for the change, which links to both
+
+Show the old and the new interface beside each other in its approval step.
+If the user says no, stop here.
+'''
+
+[[steps]]
+id = "build"
+title = "Build it with ck-build"
+needs = ["spec"]
+description = '''
+Run `ck-build` for that task. Two more rules apply:
+
+- Behavior stays the same. If it has to change, stop. That is a feature,
+  and needs its own task.
+- Do not change what an existing test expects. A test may change only in
+  how it calls the module. Add a test which shows that the old callers
+  still work.
+'''
+
+[[steps]]
+id = "verify"
+title = "Check that only the design changed"
+needs = ["build"]
+description = '''
+Run the full suite again. Every test from the first step must still exist
+and pass. Compare the interface with the old one, and check that it is
+smaller and that callers no longer need the hidden fact.
+
+Show the user both interfaces and the result of the tests. For another
+module, start a new run.
+'''
