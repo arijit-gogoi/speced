@@ -11,16 +11,16 @@
 - The database is the only source of truth. The export is a generated file that git tracks. Nobody edits it by hand, and agents do not read it.
 - The database is local and git ignores it. All worktrees of a clone share one database, so it lives in the `.spectre/` folder of the main checkout.
 - The spec belongs to the project, not to a branch. A task finished on one branch is done on all of them.
-- Item kinds are fixed: goal, constraint, interface, research, invariant, task, bug. Kinds and links may change in later versions, so schema migrations exist from the first release.
-- Link types are fixed: task cites invariant, interface, constraint or research; task blocks task; task is parent of task; bug is caught by invariant; bug is found in task; invariant is proven by test; item replaces item.
+- Item kinds are fixed: goal, constraint, interface, research, invariant, epic, task, bug. Kinds and links may change in later versions, so schema migrations exist from the first release.
+- Link types are fixed: epic contains task or bug; epic cites invariant, research or interface; task cites invariant, interface, constraint or research; task blocks task; task is parent of task; bug is caught by invariant; bug is found in task; invariant is proven by test; item replaces item.
 - Spec text is plain English in short, full sentences. Cavekit's symbols and clipped grammar are not used.
 - The CLI holds data and rules. Skills hold judgment and call the CLI. `spc` never calls an AI model.
 - Out of scope for v1: remote sync, servers, team accounts, an MCP server, custom item kinds, and search across projects.
-- Agents may freely add tasks, bugs, research and new invariants. A change to or removal of the goal, a constraint, an interface, an existing invariant or its test link is put in front of the user through `spc skim`.
+- Agents may freely add epics, tasks, bugs, research and new invariants. A change to or removal of the goal, a constraint, an interface, an existing invariant or its test link is put in front of the user through `spc skim`.
 - `spc skim` is not a hard gate by default, and agents may run it. The words "approve" and "review" are not used for it.
 - Until `spc` hosts itself, Beads is the only task list for this repo. §T stays empty, and each Beads issue names the § items it cites.
-- ? Does a change to an agreed item take effect at once and wait to be skimmed, or stay pending until skimmed?
-- ? What does the hard-gate config option block, and may an agent clear it?
+- By default, a change to an agreed item takes effect at once and is marked as not skimmed. With `gate = "hard"` in the config, the old version stays in force until the change is skimmed.
+- ? Does a task's slice include what its epic cites, and what must be proven before an epic closes?
 - ? The exact format of the `[verify]` config is proposed in I.config but not confirmed.
 - ? Which Rust library opens SQLite? It must support full-text search and build on Windows without extra setup.
 
@@ -37,7 +37,8 @@
 - cmd: `spc slice <task>` prints the task, everything it cites, the goal and all global constraints.
 - cmd: `spc done <task>` runs the tests for the cited invariants, then closes the task. `--unverified "<reason>"` closes it without proof.
 - cmd: `spc verify --all` runs the full test suite. The build skill calls it at the end of each session.
-- cmd: `spc skim short` and `spc skim full` show changes to agreed items, as a brief list or in full.
+- cmd: `spc skim short` lists changes that are not skimmed, one per line, and leaves them unmarked.
+- cmd: `spc skim full` shows each change before and after, then marks it as skimmed. With the hard gate on, it asks for a typed confirmation first.
 - cmd: `spc search "<text>"` searches all items, including replaced ones.
 - cmd: `spc history <item>` shows how an item changed.
 - cmd: `spc check` reports structural problems, invariants with no test, and tasks closed with `--unverified`.
@@ -47,6 +48,7 @@
 - id: commands accept the random ID, `T12`, `token-expiry` or `T12-token-expiry`. Commit messages carry both forms: `T12-token-expiry (k7f2)`.
 - file: `.spectre/` holds the database, the export and the config. Git tracks the export and the config.
 - config: proposed `[verify]` table with `test = "cargo test {test} -- --exact"`, `passed = "test {test} .* ok"` and `all = "cargo test"`.
+- config: `gate = "hard"` turns on the hard gate for `spc skim`. It is off by default.
 - skills: `/spc:grill`, `/spc:spec`, `/spc:research`, `/spc:review`, `/spc:build`, `/spc:check` and `/spc:deepen`.
 
 ## §R RESEARCH
@@ -74,6 +76,8 @@ V16: `spc done` closes a task only if every cited invariant names at least one t
 V17: `spc done` records the test result and the commit. `--unverified` requires a reason, which is recorded.
 V18: `spc` runs a verify command from the config only after the user has approved it once in that clone, and asks again when the command changes.
 V19: `spc sql` cannot change the database.
+V20: Every change to or removal of an agreed item is listed by `spc skim` until `spc skim full` marks it.
+V21: With the hard gate on, slices and proofs use the old version of an item until its change is skimmed.
 
 ## §T TASKS
 id|status|task|cites
