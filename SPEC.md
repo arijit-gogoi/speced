@@ -4,12 +4,12 @@
 `spc` stores a project's spec in SQLite and gives an agent exactly the slice it needs for the current task, rejecting any write that breaks the spec's structure.
 
 ## §C CONSTRAINTS
-- The project is called spectre. The binary is called `spc`. It is written in Rust and stores data in SQLite.
+- The project is called speced, short for specification editor, and that is all it is. The binary is called `spc`. It is written in Rust and stores data in SQLite.
 - Priorities, in order: small context slices, integrity, task graph, history and search.
-- v1 is done when all three hold: spectre's own spec and tasks live in `spc` and an agent completes a real task without `SPEC.md` or `bd`; every `/ck:*` command has a working `spc` version; `joeff` is in daily use on a spec imported from its `SPEC.md`.
+- v1 is done when all three hold: speced's own spec and tasks live in `spc` and an agent completes a real task without `SPEC.md` or `bd`; every `/ck:*` command has a working `spc` version; `joeff` is in daily use on a spec imported from its `SPEC.md`.
 - v1 must also pass four checks: a slice holds a task and what it cites, and nothing unrelated (V1); bad writes are rejected with a fix (V2, V3, V4, V5); two agents never claim the same task (V6); all past bugs are searchable and every item shows its changes (V7).
 - The database is the only source of truth. The export is a generated file that git tracks. Nobody edits it by hand, and agents do not read it.
-- The database is local and git ignores it. All worktrees of a clone share one database, so it lives in the `.spectre/` folder of the main checkout.
+- The database is local and git ignores it. All worktrees of a clone share one database, so it lives in the `.speced/` folder of the main checkout.
 - The spec belongs to the project, not to a branch. A task finished on one branch is done on all of them.
 - Item kinds are fixed: goal, constraint, interface, research, invariant, epic, task, bug. Kinds and links may change in later versions, so schema migrations exist from the first release.
 - Link types are fixed: epic contains task or bug; epic cites invariant, research or interface; task cites invariant, interface, constraint or research; task blocks task; task is parent of task; bug is caught by invariant; bug is found in task; invariant is proven by test; item replaces item.
@@ -20,12 +20,12 @@
 - `spc skim` is not a hard gate by default, and agents may run it. The words "approve" and "review" are not used for it.
 - Until `spc` hosts itself, Beads is the only task list for this repo. §T stays empty, and each Beads issue names the § items it cites.
 - By default, a change to an agreed item takes effect at once and is marked as not skimmed. With `gate = "hard"` in the config, the old version stays in force until the change is skimmed.
-- ? Does a task's slice include what its epic cites, and what must be proven before an epic closes?
+- A task gets a summary of its epic, not the full text of what the epic cites. Closing a task proves only what the task cites. Closing an epic proves everything the epic cites.
 - ? The exact format of the `[verify]` config is proposed in I.config but not confirmed.
 - ? Which Rust library opens SQLite? It must support full-text search and build on Windows without extra setup.
 
 ## §I INTERFACES
-- cmd: `spc init` creates `.spectre/` in the repo.
+- cmd: `spc init` creates `.speced/` in the repo.
 - cmd: `spc import <file>` loads a cavekit `SPEC.md` or an `spc` export. `--renumber` resolves number clashes.
 - cmd: `spc export` writes the export file.
 - cmd: `spc prime` prints a short session summary: the goal, work in progress, ready tasks and the main commands. A session-start hook runs it.
@@ -34,8 +34,9 @@
 - cmd: `spc link <item> <link type> <item>` adds a checked link.
 - cmd: `spc ready` lists unblocked tasks that nobody has claimed.
 - cmd: `spc claim <task>` takes a task.
-- cmd: `spc slice <task>` prints the task, everything it cites, the goal and all global constraints.
+- cmd: `spc slice <task>` prints the task, everything it cites, the goal, all global constraints and a summary of its epic.
 - cmd: `spc done <task>` runs the tests for the cited invariants, then closes the task. `--unverified "<reason>"` closes it without proof.
+- cmd: `spc done <epic>` runs the tests for every invariant the epic cites, then closes the epic.
 - cmd: `spc verify --all` runs the full test suite. The build skill calls it at the end of each session.
 - cmd: `spc skim short` lists changes that are not skimmed, one per line, and leaves them unmarked.
 - cmd: `spc skim full` shows each change before and after, then marks it as skimmed. With the hard gate on, it asks for a typed confirmation first.
@@ -46,7 +47,7 @@
 - output: compact text by default. Every command accepts `--json`.
 - id: each item has a permanent random ID such as `k7f2`, shown as the shortest unique prefix, and a label such as `T12-token-expiry` made of kind, number and name.
 - id: commands accept the random ID, `T12`, `token-expiry` or `T12-token-expiry`. Commit messages carry both forms: `T12-token-expiry (k7f2)`.
-- file: `.spectre/` holds the database, the export and the config. Git tracks the export and the config.
+- file: `.speced/` holds the database, the export and the config. Git tracks the export and the config.
 - config: proposed `[verify]` table with `test = "cargo test {test} -- --exact"`, `passed = "test {test} .* ok"` and `all = "cargo test"`.
 - config: `gate = "hard"` turns on the hard gate for `spc skim`. It is off by default.
 - skills: `/spc:grill`, `/spc:spec`, `/spc:research`, `/spc:review`, `/spc:build`, `/spc:check` and `/spc:deepen`.
@@ -57,7 +58,7 @@ R1|cargo test by name|`cargo test <name> -- --exact` exits 0 when no test matche
 R2|cavekit format|Sections are G, C, I, R, V, T and B. R, T and B are pipe tables, and a literal pipe in a cell is escaped.|cavekit 4.1.0 `FORMAT.md`
 
 ## §V INVARIANTS
-V1: A slice contains the task, every item it cites, the goal and all global constraints. It contains no other items.
+V1: A slice contains the task, every item it cites, the goal and all global constraints in full. If the task is in an epic, the slice adds the epic's title and one line, with its ID, for each other item the epic cites. It contains nothing else.
 V2: A link to an item that does not exist, or between kinds the link type does not allow, is rejected.
 V3: Random IDs never change. New items never reuse a number within a kind, even after removal. Names are unique within a kind.
 V4: An illegal status change or a cycle of blocking tasks is rejected.
@@ -72,12 +73,13 @@ V12: Import never deletes an item because it is missing from the file.
 V13: Import takes the newer version of an item that changed on one side only. It stops, with nothing applied, when one label or name belongs to two items, or when both sides changed the same item.
 V14: `--renumber` gives the incoming item the next free number. When both sides changed an item, the version the user does not keep stays in history.
 V15: Writes are refused while the export holds changes the database has never seen. An export that is only behind does not block writes.
-V16: `spc done` closes a task only if every cited invariant names at least one test, and each of those tests is seen to run and pass. An exit code of 0 alone is not proof.
+V16: `spc done` closes a task or an epic only if every cited invariant names at least one test, and each of those tests is seen to run and pass. An exit code of 0 alone is not proof.
 V17: `spc done` records the test result and the commit. `--unverified` requires a reason, which is recorded.
 V18: `spc` runs a verify command from the config only after the user has approved it once in that clone, and asks again when the command changes.
 V19: `spc sql` cannot change the database.
 V20: Every change to or removal of an agreed item is listed by `spc skim` until `spc skim full` marks it.
 V21: With the hard gate on, slices and proofs use the old version of an item until its change is skimmed.
+V22: An epic closes only when every task and bug it contains is closed.
 
 ## §T TASKS
 id|status|task|cites
