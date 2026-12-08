@@ -26,9 +26,10 @@ speced, short for specification editor, maps every feature, concept and idea of 
 - link: an epic is the parent of its tasks, bugs and spikes.
 - field: the acceptance criteria of an invariant name the tests that prove it. A finding gives its source in its description.
 - field: `--spec-id` points to a file with background, such as `docs/auth.md#expiry`. It never replaces a link.
-- slice: `bd show <task> --json` prints the task and the full text of everything it cites. The goal takes a second call.
+- slice: `bd show <task> --json` prints the task and the full text of everything it links to, which includes its epic. The goal takes a second call.
 - formula: `ck-grill`, `ck-spec`, `ck-spike`, `ck-review`, `ck-build`, `ck-check`, `ck-backprop` and `ck-deepen`.
 - file: `.beads/formulas/` holds the formulas in this repo. `~/.beads/formulas/` makes them available to every project.
+- file: `docs/cavekit.md` gives every part of cavekit its place.
 - file: `.beads/PRIME.md` holds the kinds, the links, the writing style, which formula may write what, and which formula to run for which request. `bd prime` prints it at the start of a session.
 
 ## §R RESEARCH
@@ -42,12 +43,13 @@ R9|Beads sync|`bd dolt push` to a git remote, then `bd bootstrap` in a second cl
 R10|Beads IDs and replacement|`bd create --id` refuses an ID that exists. After `bd supersede`, other items still link to the old, closed item.|local run with bd 1.3.4 on 2026-12-09
 R11|`--spec-id`|It holds one value, is not checked against the files, and can be filtered with `bd list --spec`.|local run with bd 1.3.4 on 2026-12-09
 R12|Beads search|`bd search` matches titles and IDs. `bd query "description=<text>"` finds text in descriptions. `bd sql` does not work in embedded mode.|local run with bd 1.3.4 on 2026-12-09
+R13|Beads pinned items|`bd close` refuses a pinned item without `--force`, but `bd update` and `bd supersede` work on it. `bd create` refuses `--id` together with `--parent`, and accepts `--deps parent-child:<epic>` instead.|local run with bd 1.3.4 on 2026-12-09
 
 ## §V INVARIANTS
 V1 to V31 belong to `spc` and are in `docs/spc.md`. Their numbers are not used again.
 
 V32: Every section, skill and rule of cavekit 4.1.0 has a named place in Beads, a formula or `PRIME.md`.
-V33: A task's slice gives the full text of every item the task cites, and no item that it does not cite.
+V33: A task's slice gives the full text of every item the task cites, of its epic and of what blocks it, and no other item.
 V34: Goals, constraints, interfaces, findings and invariants never appear in `bd ready`.
 V35: `ck-build` puts a proof gate on a task after claiming it. The gate is resolved only after each test named by the cited invariants was seen to run and pass, and its reason names the tests and the commit. A gate made earlier would hide the task from `bd ready`.
 V36: A NO-GO from `ck-review` leaves a gate on every task it affects.

@@ -1,0 +1,109 @@
+# Spec and tasks in Beads
+
+This project keeps its whole spec and all its tasks in Beads (`bd`). Run `bd prime` to see this text
+again. In the commands below, `<p>` is the prefix of the project, which starts every item ID.
+
+## Start here
+
+```
+bd list --type goal --status pinned    # find the goal, then read it with bd show
+bd ready --exclude-type epic           # work that nothing blocks
+bd show <id> --json                    # a task with the full text of all it cites
+```
+
+Read the goal and the task you work on. Do not load the whole spec. The plain `bd show` prints only
+the titles of linked items, so use `--json` for a task.
+
+## Kinds
+
+| Kind | Letter | What it holds | Status |
+|---|---|---|---|
+| `goal` | g | What the project must do, in one sentence | pinned |
+| `constraint` | c | A limit that is not up for debate | pinned |
+| `interface` | i | Something the outside world uses: a command, API, file or setting | pinned |
+| `finding` | f | A fact from outside the project, with its source | pinned |
+| `invariant` | v | A rule that a test can check and that always holds | pinned |
+| `epic` | e | A group of work, described in one or two sentences | open, closed |
+| `task` | t | One piece of work | open, closed |
+| `bug` | b | What went wrong and its cause | open, closed |
+| `spike` | s | A question to answer within a time limit | open, closed |
+
+- An invariant names its tests in `--acceptance`.
+- A finding gives its source in the description. Mark a claim without one as "not verified".
+- An unanswered question that blocks work is a spike, never a guess.
+
+## Links
+
+| Link | Command |
+|---|---|
+| A task or epic must keep an invariant | `bd dep add <task> <invariant> -t validates` |
+| A task or epic uses an interface or finding | `bd dep add <task> <interface> -t tracks` |
+| An invariant catches a bug | `bd dep add <bug> <invariant> -t validates` |
+| A finding answers a spike | `bd dep add <finding> <spike> -t discovered-from` |
+| A task waits for a task or spike | `bd dep add <task> <blocker>` |
+| A task, bug or spike belongs to an epic | `bd dep add <task> <epic> -t parent-child` |
+
+Beads does not check which kinds a link joins, so use only these. `--spec-id docs/auth.md#expiry`
+points to background reading. It never replaces a link: what a task must obey is an item.
+
+## Add and change items
+
+```
+bd list --all --type invariant --limit 0      # the highest number so far, closed items included
+bd create "<title>" --id <p>-v12 -t invariant --status pinned -d "<text>" --acceptance "<tests>"
+bd create "<title>" --id <p>-t7 -d "<text>" --deps "parent-child:<p>-e1,validates:<p>-v12"
+bd update <id> -d "<text>"                    # bd history <id> --events shows the old text
+bd supersede <old> --with <new>               # then move the links, see below
+```
+
+- A new item takes the number after the highest one of its kind. Numbers are never used again, so
+  never run `bd delete` on an item of the spec.
+- For text with quotes or backticks, use `--body-file <file>`, or `--body-file -` for stdin.
+- After `bd supersede`, open work still cites the old item. Find it with
+  `bd dep list <old> --direction up`, then use `bd dep remove` and `bd dep add`.
+- To drop a pinned item, use `bd close <id> --force --reason "<why>"`. Use `--force` for nothing else.
+- Never run `bd edit`. It opens an editor and hangs.
+- `bd search` looks only at titles and IDs. `bd query "description=<word>"` looks at the text.
+
+## Which formula to run
+
+| The user wants to | Formula | It may change |
+|---|---|---|
+| sharpen a vague idea | `ck-grill` | nothing; it hands its answers to `ck-spec` |
+| write or change the spec | `ck-spec` | every kind |
+| answer a question with facts | `ck-spike` | its spike, and new findings |
+| test a plan before risky work | `ck-review` | gates; it hands new invariants to `ck-spec` |
+| build a task | `ck-build` | the status of tasks, gates, code |
+| compare the spec with the code | `ck-check` | nothing |
+| record a bug or a failed test | `ck-backprop` | new bugs and invariants |
+| improve the design of a module | `ck-deepen` | code; it hands spec changes to `ck-spec` |
+
+```
+bd formula show <formula>                      # its variables
+bd mol wisp <formula> --var <name>=<value>     # start it; this prints the ID of the run
+bd mol current <run>                           # the next step; bd show <step> has its instructions
+bd close <step>                                # finish a step
+bd mol burn <run> --force                      # remove the run when it is finished
+```
+
+- Fit the process to the change. A small fix needs only `ck-build`. Use the others when the idea is
+  vague or a mistake would cost a lot.
+- Show the user every change to a goal, constraint, interface or existing invariant before you write it.
+- An approval gate belongs to the user. Resolve it only after they said yes to what it asks.
+- A proof gate belongs to `ck-build`. Resolve it only after you saw every named test run and pass, and
+  name the tests and the commit in `--reason`.
+
+## Writing
+
+Write plain English in short, full sentences. State one idea per item. Keep code, paths, numbers and
+error messages exact. A good invariant describes behavior that a test can check: "A token whose
+expiry is now or earlier is refused", not "Auth is correct".
+
+## Work rules
+
+- Use Beads for every task and note. Do not use TodoWrite, TaskCreate or Markdown task lists.
+- Claim a task before you change code: `bd update <id> --claim`. Give it back with `bd unclaim <id>`.
+- Add what you learn about a task with `bd note <id> "<text>"`. Keep facts that concern no item with
+  `bd remember "<text>"`.
+- Before you say the work is done, close what is finished and create items for what is left.
+- Follow the project's own instructions about git. Without any, ask before you commit or push.

@@ -61,11 +61,16 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Project
 
-`spc` is a Rust CLI that keeps a project's spec in SQLite. Read `SPEC.md` before any work. It holds
-the goal, constraints, interfaces and invariants. Tasks live only in Beads, so `SPEC.md` section T
-stays empty.
+speced maps every part of cavekit into Beads, so that a project needs no `SPEC.md` and no cavekit
+plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/` and a few Beads settings.
+`docs/cavekit.md` lists where each part of cavekit went.
 
-Write spec text in plain English, without cavekit's symbols.
-
-Before closing a task, run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
-`cargo test`.
+- Until `speced-e4z.9` is closed, the spec of this repo is still `SPEC.md`. Read it before any work.
+  Its section T stays empty, because tasks live only in Beads.
+- `bd formula list` shows which formulas exist. The others named in `.beads/PRIME.md` are still being
+  written.
+- Write spec text in plain English, without cavekit's symbols.
+- Try every `bd` command in a scratch repo before a formula or `PRIME.md` relies on it.
+- Agents may commit finished work in this repo. Ask the user before any push.
+- The Rust code belongs to `spc`, an earlier plan described in `docs/spc.md`. Do not extend it.
+  `speced-e4z.11` removes it.
