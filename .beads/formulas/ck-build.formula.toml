@@ -1,0 +1,160 @@
+formula = "ck-build"
+description = "Build one task: plan, approval, tests, code, proof, commit."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.task]
+description = "The ID of the task to build. bd ready --exclude-type epic lists the candidates"
+required = true
+
+[[steps]]
+id = "load"
+title = "Read {{task}} and what it must obey"
+description = '''
+Run these commands:
+
+```
+bd show {{task}} --json
+bd show <epic> --json
+bd list --type goal --status pinned
+```
+
+The first gives the full text of everything the task cites. The second
+gives the invariants, interfaces and findings that the epic cites, which
+count for this task too. Findings are facts: do not contradict them or
+work them out again. If the task has a `spec_id`, read that file for
+background.
+
+Stop and tell the user in any of these cases:
+
+- The task is closed, or someone else has claimed it.
+- An open task, spike or gate blocks it. Claiming would still work, so
+  check this yourself. A gate whose title starts with "Review:" belongs to
+  `ck-review`. Never resolve it here.
+- The task cites a closed invariant, interface or finding. `ck-spec` has
+  to fix that first.
+
+Offer `ck-review` first if a mistake would cost a lot, such as in shared
+code, sign-in, stored data, money or a public interface.
+'''
+
+[[steps]]
+id = "plan"
+title = "Plan {{task}}"
+needs = ["load"]
+description = '''
+Read the code that the task touches. Then write a plan with:
+
+1. Each invariant that applies, and how the plan keeps it.
+2. Each interface that the plan touches, and whether its shape stays the
+   same.
+3. The files to create or edit.
+4. For each invariant, the exact name of the test that proves it. Use the
+   tests in its acceptance criteria. If it names none, choose a name and
+   have `ck-spec` add it. If no invariant applies, name the tests for the
+   acceptance criteria of the task.
+5. The command that runs these tests, and the command that runs the full
+   suite.
+
+Plan only this task. For a small change that is easy to undo, a few lines
+are enough. If the plan needs a change to the spec, run `ck-spec` first.
+'''
+
+[[steps]]
+id = "approve"
+title = "The user approves the plan for {{task}}"
+type = "gate"
+needs = ["plan"]
+description = '''
+Show the user the plan, ask whether to build it, and wait. After they say
+yes, close this step with
+`bd close <step> --reason "<what they approved>"`.
+
+If they already told you to build without asking, show the plan, and close
+this step with their words as the reason.
+'''
+
+[[steps]]
+id = "claim"
+title = "Claim {{task}} and add the proof gate"
+needs = ["approve"]
+description = '''
+1. Claim the task: `bd update {{task}} --claim`
+2. Add a gate that keeps it from being closed:
+   `bd gate create --blocks {{task}} --title "Proof: {{task}}" --reason "<tests>"`
+
+Name every test from the plan in the reason. Keep the ID of the gate that
+the second command prints. `bd show {{task}}` shows it again.
+'''
+
+[[steps]]
+id = "build"
+title = "Write the tests and the code for {{task}}"
+needs = ["claim"]
+description = '''
+Write the tests from the plan first. Put the ID of the invariant in the
+name of the test or in a comment beside it. Run them and see them fail for
+the right reason. A test for behavior that exists already may pass at
+once. Say so in a note.
+
+Then write the code until the tests pass. Stay within the plan. Record
+other work that you find as a new task.
+
+In the spec, change only tasks and gates. Everything else goes through
+`ck-spec`, `ck-backprop` or `ck-spike`.
+'''
+
+[[steps]]
+id = "prove"
+title = "Prove {{task}}"
+needs = ["build"]
+description = '''
+Run every test that the plan names, and see each one run and pass. Then
+run the full suite. A test that was skipped or not found does not count.
+
+If something fails, read the output and decide which it is. Never just try
+again.
+
+- A mistake in the code you just wrote: fix it and run everything again.
+- The spec is wrong, or it does not cover this case: run `ck-backprop`
+  with `--var task={{task}}`. Then read the task again, because it may
+  cite a new invariant, and prove that one too.
+'''
+
+[[steps]]
+id = "commit"
+title = "Commit {{task}}"
+needs = ["prove"]
+description = '''
+Make one commit for this task. Its message says what changed and names the
+task and its invariants. Follow the project's own rules about commits, and
+ask first if it has none.
+
+If the user does not want a commit, use "not committed" in place of the
+commit in the next step.
+'''
+
+[[steps]]
+id = "close"
+title = "Resolve the proof gate and close {{task}}"
+needs = ["commit"]
+description = '''
+Resolve only the gate "Proof: {{task}}", and only if you saw every named
+test pass in this run:
+
+```
+bd gate resolve <gate> --reason "<tests>, <commit>"
+bd close {{task}} --reason "<what was built>"
+```
+
+If `bd close` refuses, read why. Never use `--force`.
+
+Tell the user what was built, which tests prove it, and what is ready
+next. Suggest `ck-check` after the last task of an epic.
+
+To give up on the task after claiming it, run
+`bd gate resolve <gate> --reason "not proven: <why>"`, then
+`bd unclaim {{task}}`, and add a note that says what is left. Do not close
+the task.
+'''

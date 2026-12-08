@@ -12,7 +12,8 @@ bd show <id> --json                    # a task with the full text of all it cit
 ```
 
 Read the goal and the task you work on. Do not load the whole spec. The plain `bd show` prints only
-the titles of linked items, so use `--json` for a task.
+the titles of linked items, so use `--json` for a task. What its epic cites counts for the task too, and
+`bd show <epic> --json` prints it.
 
 ## Kinds
 
@@ -94,7 +95,7 @@ bd mol burn <run> --force                      # remove the run when it is finis
 - An approval step belongs to the user. Close it only after they said yes to what it asks. Use
   `bd close` and never `bd gate resolve`, which ignores the order of the steps.
 - A proof gate belongs to `ck-build`. Resolve it only after you saw every named test run and pass, and
-  name the tests and the commit in `--reason`.
+  name the tests and the commit in `--reason`. When you give a task back, the reason says "not proven".
 
 ## Writing
 
