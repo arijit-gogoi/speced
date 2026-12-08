@@ -114,7 +114,8 @@ plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/` and
   In a formula, keep lines under 75 characters and code blocks under 55, because `bd show` wraps them.
 - Write spec text in plain English, without cavekit's symbols.
 - Try every `bd` command in a scratch repo before a formula or `PRIME.md` relies on it.
-- Agents may commit finished work in this repo. Ask the user before any push.
+- Agents may commit and push finished work in this repo. Push code with `git push` and Beads data with
+  `bd dolt push`. The remote is a private GitHub repo.
 - The Rust code belongs to `spc`, an earlier plan described in `docs/spc.md`. Do not extend it.
   `speced-e4z.11` removes it.
 
