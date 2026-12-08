@@ -65,5 +65,7 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 the goal, constraints, interfaces and invariants. Tasks live only in Beads, so `SPEC.md` section T
 stays empty.
 
-Write spec text in plain English, without cavekit's symbols. There is no code yet, so there are no
-build or test commands.
+Write spec text in plain English, without cavekit's symbols.
+
+Before closing a task, run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
+`cargo test`.

@@ -54,6 +54,8 @@
 - cmd: `spc check` reports structural problems, invariants with no test, and tasks closed with `--unverified`.
 - cmd: `spc sql "<query>"` runs a read-only query.
 - output: compact text by default. Every command accepts `--json`.
+- output: results go to stdout and errors go to stderr, also with `--json`. The exit code is 0 for success, 1 when `spc` refuses or fails, and 2 when the command is typed wrong.
+- output: a JSON error is `{"error": {"code": "unknown_item", "message": "No item is called T99.", "fix": "Run spc search to find the item."}}`. A `code` keeps its meaning between versions.
 - id: each item has a permanent random ID of 8 characters, such as `k7f2m9xq`, shown as the shortest unique prefix, and a label such as `T12-token-expiry` made of kind, number and name.
 - id: commands accept the random ID, `T12`, `token-expiry` or `T12-token-expiry`. Commit messages carry the label and the full random ID: `T12-token-expiry (k7f2m9xq)`.
 - file: `.speced/` holds the database, the export and the config. Git tracks the export and the config.
