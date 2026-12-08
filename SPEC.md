@@ -35,20 +35,21 @@
 - cmd: `spc prime` prints a short session summary: the goal, work in progress, ready tasks and the main commands. A session-start hook runs it.
 - cmd: `spc add <kind> "<text>"` adds an item with a short name.
 - cmd: `spc edit <item> "<text>"` changes an item and keeps the old version.
+- cmd: `spc note <item> "<text>"` adds a dated note to the end of a task, an epic or a bug, even after it is done. Other kinds have no notes.
 - cmd: `spc rename <item> <name>` changes an item's short name.
 - cmd: `spc remove <item>` removes an item and its links, and keeps both in history.
 - cmd: `spc link <item> <link type> <item>` adds a checked link. `spc unlink <item> <link type> <item>` removes one.
 - cmd: `spc prove <invariant> <runner>:<test>` names a test that proves an invariant. `--remove` takes the test off again.
 - cmd: `spc ready` lists unblocked tasks that nobody has claimed.
 - cmd: `spc claim <task>` takes a task. `spc release <task>` makes a claimed task open again, whoever claimed it.
-- cmd: `spc slice <task>` prints the task, everything it cites, the goal and a summary of its epic.
+- cmd: `spc slice <task>` prints the task with its notes, everything it cites, the goal and a summary of its epic.
 - cmd: `spc done <task>` runs the tests for the cited invariants, then closes the task. `--unverified "<reason>"` closes it without proof.
 - cmd: `spc done <epic>` runs the tests for every invariant the epic cites, then closes the epic.
 - cmd: `spc done <bug>` runs the tests for every invariant that catches the bug, then closes the bug. A bug that no invariant catches closes only with `--unverified "<reason>"`.
 - cmd: `spc verify --all` runs the full test suite. The build skill calls it at the end of each session.
 - cmd: `spc skim short` lists changes that are not skimmed, one per line, and leaves them unmarked.
 - cmd: `spc skim full` shows each change before and after, then marks it as skimmed. With the hard gate on, it asks for a typed confirmation first.
-- cmd: `spc search "<text>"` searches all items, including replaced ones.
+- cmd: `spc search "<text>"` searches all items and their notes, including replaced items.
 - cmd: `spc history <item>` shows how an item changed.
 - cmd: `spc check` reports structural problems, invariants with no test, and tasks closed with `--unverified`.
 - cmd: `spc sql "<query>"` runs a read-only query.
@@ -56,7 +57,7 @@
 - id: each item has a permanent random ID of 8 characters, such as `k7f2m9xq`, shown as the shortest unique prefix, and a label such as `T12-token-expiry` made of kind, number and name.
 - id: commands accept the random ID, `T12`, `token-expiry` or `T12-token-expiry`. Commit messages carry the label and the full random ID: `T12-token-expiry (k7f2m9xq)`.
 - file: `.speced/` holds the database, the export and the config. Git tracks the export and the config.
-- file: the first line of the export names its format and gives the next free number of each kind. Every other line is one item with its ID, label, text, status, links and proof.
+- file: the first line of the export names its format and gives the next free number of each kind. Every other line is one item with its ID, label, text, notes, status, links and proof.
 - config: each `[runner.<name>]` table has `test`, `passed` and `all`. For cargo: `test = ["cargo", "test", "{test}", "--", "--exact"]`, `passed = '^test {test}( - should panic)? \.\.\. ok$'` and `all = ["cargo", "test"]`.
 - config: `test` and `all` are argument lists that `spc` starts without a shell. `passed` is a regular expression matched against each output line, with the test name inserted as literal text.
 - config: `spc init` writes the cargo runner when it finds a `Cargo.toml`.
@@ -72,7 +73,7 @@ R3|rusqlite on Windows|`rusqlite` 0.43.0 with `bundled` builds without extra set
 R4|turso|Not chosen. It has no FTS5, and its own full-text search and multi-process access are listed as experimental.|github.com/tursodatabase/turso README and COMPAT.md
 
 ## §V INVARIANTS
-V1: A slice contains the task, every item it cites and the goal in full. It never contains a constraint. If the task is in an epic, the slice adds the epic's title and one line, with its ID, for each other item the epic cites. It contains nothing else.
+V1: A slice contains the task with its notes, every item it cites and the goal in full. It never contains a constraint. If the task is in an epic, the slice adds the epic's title and one line, with its ID, for each other item the epic cites. It contains nothing else.
 V2: A link to an item that does not exist, or between kinds the link type does not allow, is rejected.
 V3: Random IDs never change. New items never reuse a number within a kind, even after removal. Names are unique within a kind.
 V4: A task goes only from open to claimed, from claimed to open, or from claimed to done. An epic or a bug goes only from open to done. Any other status change is rejected, and so is a cycle of blocking tasks.
@@ -100,6 +101,7 @@ V27: Removing a link from a task or an epic to an invariant is listed by `spc sk
 V28: A recorded test result says whether the worktree had uncommitted changes.
 V29: A name or ID that matches more than one item is rejected, and the error lists the matches.
 V30: A cycle of parent tasks or of replacements is rejected.
+V31: Adding a note never changes the item's text or its earlier notes. When several processes add notes to the same item at the same time, every note is kept.
 
 ## §T TASKS
 id|status|task|cites
