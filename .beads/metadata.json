@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "spectre",
+  "project_id": "5527be60-7372-4f86-8c1f-92417406bc04"
+}
