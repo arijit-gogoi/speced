@@ -51,10 +51,12 @@ This table gives every part of cavekit 4.1.0 its place in speced. "PRIME" is `.b
 | The user approves the plan | Human gate in `ck-build` |
 | A named test for each invariant, which fails first | `ck-build`, and the acceptance criteria of the invariant |
 | A task is done only when its tests pass | Proof gate in `ck-build` |
-| The full test suite passes at the end | Last step of `ck-build` |
+| The full test suite passes at the end | The step `prove` of `ck-build` |
+| `build --next`, `build --all` | `bd ready --exclude-type epic` gives the order. Each task gets its own run of `ck-build`. |
 | A failed test goes to `backprop`, never a blind retry | `ck-build` hands over to `ck-backprop` |
 | Every bug is recorded, with an invariant if possible | `ck-backprop` |
 | Every finding has a source, or is marked | PRIME and `ck-spike` |
+| `research` hands its rows to `spec` | Changed: `ck-spike` writes its own findings, because a new finding changes no existing rule. Anything else goes to `ck-spec`. |
 | Review findings need evidence and end in GO or NO-GO | `ck-review`, with a gate on each affected task |
 | `check` writes nothing | `ck-check` |
 | One commit per task, which names the task and its invariants | `ck-build` |

@@ -39,14 +39,18 @@ Answer these questions:
 1. Does an invariant already forbid this? Then the bug links to that one,
    and its acceptance criteria get the missing test.
 2. Would a new invariant catch this kind of bug? Usually yes. Draft it as
-   behavior that a test can check, not as a rule about one file. Name its
-   test.
+   behavior that a test can check, not as a rule about one file. Say what
+   must hold rather than what is forbidden, and name the interface that it
+   guards, if there is one. Name its test.
 3. Is an interface wrong, or was the wrong thing built? Then draft that
    change too. It goes through `ck-spec`.
 
 No invariant is needed for a plain typo, a one-time migration, or a fault
 in a dependency that an upgrade fixes. Write down which of these it is.
 The bug is recorded either way.
+
+If a dependency is at fault, also draft a constraint, such as the lowest
+version that works. It goes through `ck-spec`.
 
 Draft the bug: a title, and a text with what happened, the cause with its
 file and line, and the invariant or the reason why none is needed. Take
@@ -87,8 +91,8 @@ PRIME has the commands under "Add and change items".
 - If the bug was found while building a task (here: {{task}}), that task
   must keep the invariant too:
   `bd dep add <task> <invariant> -t validates`.
-- If an interface or a task is wrong, run `ck-spec` for it now, before you
-  change code.
+- If an interface or a task is wrong, or a constraint is new, run
+  `ck-spec` for it now, before you change code.
 
 Then claim the bug with `bd update <bug> --claim`.
 '''
