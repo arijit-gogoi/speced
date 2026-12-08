@@ -1,0 +1,102 @@
+formula = "ck-check"
+description = "Report where the code and the spec differ, and where the spec is badly linked. Changes nothing."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.scope]
+description = "What to compare with the code. The structure of the spec is always checked"
+default = "invariants"
+enum = ["invariants", "interfaces", "tasks", "all"]
+
+[[steps]]
+id = "structure"
+title = "Check the structure of the spec"
+description = '''
+This run changes nothing: no item, no code, no file in the repo. Put
+`--readonly` in every `bd` command that reads the spec, so that Beads
+refuses a write. Only the commands that close the steps of this run and
+burn it go without it.
+
+Run `bd --readonly export`, and send its output to a temporary file
+outside the repo. Each line is one item in JSON. Its links are in
+`dependencies`, with `type` and `depends_on_id`. Query that file with jq,
+Python or PowerShell. Do not read it by eye.
+
+Leave out gates and the steps of runs, whose IDs contain `-wisp-`. Then
+list:
+
+1. Links between the wrong kinds. Only these are allowed:
+   - task or epic `validates` invariant
+   - bug `validates` invariant
+   - task or epic `tracks` interface or finding
+   - finding `discovered-from` spike
+   - task, bug, spike or epic `blocks` on task, bug, spike, epic or gate
+   - task, bug or spike `parent-child` to epic
+   - an item `supersedes` another of the same kind
+2. Items that are not closed and cite a closed invariant, interface or
+   finding. A `supersedes` link does not count.
+3. Pinned invariants that name no test in `acceptance_criteria`.
+4. Pinned findings whose description gives no source, such as a URL, a
+   document, or a command with its version and date. A finding marked "not
+   verified" is listed apart from these. Read the descriptions for this
+   one.
+5. Items whose `spec_id` names a file that does not exist. Leave out the
+   part after `#`. Skip closed items and URLs.
+'''
+
+[[steps]]
+id = "compare"
+title = "Compare the spec with the code: {{scope}}"
+needs = ["structure"]
+description = '''
+Scope: {{scope}}. Do only the parts in scope, or all three for `all`. Use
+pinned items only, and give a file and line as evidence for every result.
+
+invariants: Turn each one into a claim about the code, and check it.
+
+- HOLDS: the code does this, and the named test exists and checks it.
+- VIOLATED: the code does something else.
+- NOT PROVEN: you cannot tell, or the named test does not exist.
+
+interfaces: Find the code behind each one.
+
+- MATCHES: the code has the shape that the spec gives.
+- DIFFERS: it exists with another shape.
+- MISSING: it does not exist.
+- EXTRA: the code offers something to the outside world that no interface
+  describes.
+
+For both: if the only tasks that cite an item are still open, call it NOT
+BUILT instead of VIOLATED or MISSING.
+
+tasks: For each closed task, look for the work that it claims. Call it
+STALE if there is no sign of it. Count open and claimed tasks, but do not
+judge them.
+
+You may run the test suite if that leaves the repo unchanged.
+'''
+
+[[steps]]
+id = "report"
+title = "Report"
+needs = ["compare"]
+description = '''
+Give the user one list, with the worst first: VIOLATED, DIFFERS, MISSING,
+STALE, then problems in the structure, then EXTRA and NOT PROVEN. Only
+count what is NOT BUILT. Each line has the ID, the result, the evidence
+and what is wrong. End with the count of each result. Do not list what
+holds, and give no score.
+
+Add one hint for each kind of result that you found, but do not act on it:
+
+- VIOLATED or DIFFERS: `ck-backprop`, or `ck-spec` if the spec is what is
+  wrong.
+- MISSING: `ck-build` if a task for it exists, otherwise `ck-spec`.
+- STALE: reopen the task with `bd reopen`.
+- EXTRA: `ck-spec` to describe it, or remove the code.
+- NOT PROVEN: a task that adds the test.
+- Structure: `ck-spec`.
+
+Delete the temporary file.
+'''
