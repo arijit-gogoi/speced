@@ -58,20 +58,12 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 <!-- END BEADS INTEGRATION -->
 
 
-## Build & Test
 
-_Add your build and test commands here_
+## Project
 
-```bash
-# Example:
-# npm install
-# npm test
-```
+`spc` is a Rust CLI that keeps a project's spec in SQLite. Read `SPEC.md` before any work. It holds
+the goal, constraints, interfaces and invariants. Tasks live only in Beads, so `SPEC.md` section T
+stays empty.
 
-## Architecture Overview
-
-_Add a brief overview of your project architecture_
-
-## Conventions & Patterns
-
-_Add your project-specific conventions here_
+Write spec text in plain English, without cavekit's symbols. There is no code yet, so there are no
+build or test commands.
