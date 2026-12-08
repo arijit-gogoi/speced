@@ -89,7 +89,10 @@ bd mol burn <run> --force                      # remove the run when it is finis
 - Fit the process to the change. A small fix needs only `ck-build`. Use the others when the idea is
   vague or a mistake would cost a lot.
 - Show the user every change to a goal, constraint, interface or existing invariant before you write it.
-- An approval gate belongs to the user. Resolve it only after they said yes to what it asks.
+- Do the steps in order, and follow the text of each step. To skip one, close it with a reason.
+- `bd mol wisp list` shows runs that an earlier session left open.
+- An approval step belongs to the user. Close it only after they said yes to what it asks. Use
+  `bd close` and never `bd gate resolve`, which ignores the order of the steps.
 - A proof gate belongs to `ck-build`. Resolve it only after you saw every named test run and pass, and
   name the tests and the commit in `--reason`.
 

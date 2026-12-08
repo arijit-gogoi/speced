@@ -1,0 +1,135 @@
+formula = "ck-backprop"
+description = "Record a bug, add the invariant that catches it, and fix it with a test."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.bug]
+description = "What went wrong: a report, or the output of a failed test"
+required = true
+
+[vars.task]
+description = "The task that was being built when the bug was found"
+default = "none"
+
+[[steps]]
+id = "trace"
+title = "Find the cause of: {{bug}}"
+description = '''
+Bug: {{bug}}
+
+Found while building: {{task}}
+
+Reproduce the failure if you can. Find the file and line where the
+behavior goes wrong, and state the root cause in one sentence. Do not fix
+it yet.
+
+Look for earlier bugs with the same cause:
+`bd list --all --type bug --limit 0`, and
+`bd query "description=<word>" --all` for a word from the cause.
+'''
+
+[[steps]]
+id = "decide"
+title = "Decide what the spec must learn"
+needs = ["trace"]
+description = '''
+Answer these questions:
+
+1. Does an invariant already forbid this? Then the bug links to that one,
+   and its acceptance criteria get the missing test.
+2. Would a new invariant catch this kind of bug? Usually yes. Draft it as
+   behavior that a test can check, not as a rule about one file. Name its
+   test.
+3. Is an interface wrong, or was the wrong thing built? Then draft that
+   change too. It goes through `ck-spec`.
+
+No invariant is needed for a plain typo, a one-time migration, or a fault
+in a dependency that an upgrade fixes. Write down which of these it is.
+The bug is recorded either way.
+
+Draft the bug: a title, and a text with what happened, the cause with its
+file and line, and the invariant or the reason why none is needed. Take
+the next numbers from `bd list --all --type bug --limit 0` and
+`bd list --all --type invariant --limit 0`.
+'''
+
+[[steps]]
+id = "approve"
+title = "The user approves the bug and the invariant"
+type = "gate"
+needs = ["decide"]
+description = '''
+Show the user the cause, the bug, and the invariant or the reason why none
+is needed. For an existing invariant, show its old and new acceptance
+criteria.
+
+Ask whether to record this and fix the bug, and wait. After they say yes,
+close this step with `bd close <step> --reason "<what they approved>"`.
+'''
+
+[[steps]]
+id = "record"
+title = "Record the bug"
+needs = ["approve"]
+description = '''
+Create a new invariant first, with `--status pinned` and its test in
+`--acceptance`. Then create the bug with `--deps "validates:<invariant>"`.
+PRIME has the commands under "Add and change items".
+
+- For an existing invariant, run
+  `bd update <invariant> --acceptance "<all its tests>"`. This replaces
+  the old text, so repeat the tests that are already there.
+- Without an invariant, leave out `--deps` and end the text of the bug
+  with "No invariant: <reason>".
+- If the bug belongs to an epic, run
+  `bd dep add <bug> <epic> -t parent-child`.
+- If the bug was found while building a task (here: {{task}}), that task
+  must keep the invariant too:
+  `bd dep add <task> <invariant> -t validates`.
+- If an interface or a task is wrong, run `ck-spec` for it now, before you
+  change code.
+
+Then claim the bug with `bd update <bug> --claim`.
+'''
+
+[[steps]]
+id = "test"
+title = "Write a test that fails"
+needs = ["record"]
+description = '''
+Write the test that the invariant names. Put the ID of the invariant in
+the name of the test or in a comment beside it. Run it and see it fail
+because of this bug, not because of a mistake in the test.
+
+Without an invariant, still write a test if one makes sense. If not, close
+this step with the reason.
+'''
+
+[[steps]]
+id = "fix"
+title = "Fix the cause"
+needs = ["test"]
+description = '''
+Fix the root cause, not the symptom. Run the new test and see it pass.
+Then run the full test suite and see it pass.
+
+If something else fails, find out why before you change more code.
+'''
+
+[[steps]]
+id = "finish"
+title = "Commit and close the bug"
+needs = ["fix"]
+description = '''
+Put the test and the fix in one commit. Its message states the cause and
+names the bug and the invariant. Follow the project's own rules about
+commits, and ask first if it has none.
+
+If the fix cannot be separated from a task that is still being built
+(here: {{task}}), the commit of that task carries it and names the bug.
+
+After the commit, run
+`bd close <bug> --reason "<tests that passed>, <commit>"`. Then go back to
+the `ck-build` run, if there is one.
+'''

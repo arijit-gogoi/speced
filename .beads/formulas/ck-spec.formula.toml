@@ -1,0 +1,149 @@
+formula = "ck-spec"
+description = "Create the spec of a project, or change named items in it."
+version = 1
+type = "workflow"
+phase = "vapor"
+
+[vars.request]
+description = "The idea, or the change to make, with the IDs of the items it concerns"
+required = true
+
+[vars.mode]
+description = "new: from an idea. from-code: from an existing code base. change: edit an existing spec"
+default = "change"
+enum = ["new", "from-code", "change"]
+
+[[steps]]
+id = "read"
+title = "Read what exists for: {{request}}"
+description = '''
+Mode: {{mode}}. Request: {{request}}
+
+Follow the part for your mode. Write nothing yet.
+
+new: Run `bd list --type goal --status pinned`. The error
+`invalid issue type "goal"` means that the project has no spec yet. If
+there is a goal already, this is a change, so burn this run and start
+again with `mode=change`. If the request can be read in more than one way,
+stop and offer the user `ck-grill` first.
+
+from-code: Read the README, the manifest, the entry points, the public
+commands and APIs, the settings and the tests.
+
+change: Find the items that the request concerns. `bd search` looks at
+titles and `bd query "description=<word>"` looks at the text. Read each
+one with `bd show <id> --json`, and see what cites it with
+`bd dep list <id> --direction up`. If the request does not say what should
+change, ask the user.
+
+If the request came from another formula, use only what that formula
+handed over.
+'''
+
+[[steps]]
+id = "draft"
+title = "Draft the items"
+needs = ["read"]
+description = '''
+Draft every item in full, but do not create it yet. For each one, give its
+ID, title, text, acceptance criteria and links.
+
+- Goal: one sentence with one meaning.
+- Constraints: limits that the user stated or clearly implied.
+- Interfaces: each command, API, file or setting that the outside world
+  uses.
+- Invariants: behavior that a test can check. Name the tests in the
+  acceptance criteria.
+- Tasks: ordered by blocking links and grouped under epics. Each task
+  links to the invariants it must keep and the interfaces and findings it
+  uses.
+- Spikes: every question that blocks work. Never guess the answer.
+
+From code, derive invariants from the tests and assertions, and make a
+task for each TODO and each missing test. Start the text of anything you
+are unsure of with "Not confirmed:" and ask the user about it.
+
+For an existing item, choose one:
+- Update it when it is still the same rule with better or corrected text.
+- Replace it when a different rule takes its place. The new item gets a
+  new ID.
+- Drop it when nothing takes its place.
+
+Find the next number of a kind with
+`bd list --all --type <kind> --limit 0`. Count closed items too. Draft
+changes only to items that the request concerns.
+'''
+
+[[steps]]
+id = "approve"
+title = "The user approves the draft"
+type = "gate"
+needs = ["draft"]
+description = '''
+Show the user the draft. For an existing item, show the old and the new
+text. For a replaced or dropped item, also list the open work that cites
+it.
+
+Ask whether to write it, and wait. If the user wants changes, change the
+draft and show it again. After they say yes, close this step with
+`bd close <step> --reason "<what they approved>"`.
+'''
+
+[[steps]]
+id = "write"
+title = "Write the approved items"
+needs = ["approve"]
+description = '''
+In a project without a spec, first set the custom types. This command
+replaces the whole list, so keep the types that
+`bd config get types.custom` already shows:
+
+```
+bd config set types.custom goal,constraint,interface,finding,invariant
+```
+
+Create the items that others link to first: goal, constraints, interfaces,
+findings, invariants, then epics, spikes and tasks. Goals, constraints,
+interfaces, findings and invariants need `--status pinned`. PRIME has the
+commands under "Add and change items" and "Links".
+
+Write exactly what the user approved. If something has to differ, show it
+to them again.
+'''
+
+[[steps]]
+id = "relink"
+title = "Move links away from replaced and dropped items"
+needs = ["write"]
+description = '''
+If nothing was replaced or dropped, close this step with the reason
+"nothing replaced".
+
+Otherwise do this for each old item:
+
+1. Run `bd dep list <old> --direction up`. It lists everything that cites
+   the old item.
+2. For each item in that list that is not closed, including pinned ones,
+   run `bd dep remove <item> <old>`.
+3. If the old item was replaced, then run
+   `bd dep add <item> <new> -t <type>` with the same link type.
+4. Run the first command again. Only closed items may be left.
+
+Leave closed work linked to the old item, because that is what it was
+built against.
+'''
+
+[[steps]]
+id = "confirm"
+title = "Read the result back"
+needs = ["relink"]
+description = '''
+Read each new or changed item with `bd show <id> --json`, and compare its
+text, acceptance criteria, status and links with the draft. Run
+`bd ready --exclude-type epic` and check that it lists only tasks, bugs
+and spikes.
+
+Tell the user which items changed and what is ready. Suggest `ck-review`
+if a mistake would cost a lot, and `ck-build` otherwise. Do not start
+building unless the user asked for it.
+'''

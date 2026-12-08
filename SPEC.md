@@ -44,6 +44,9 @@ R10|Beads IDs and replacement|`bd create --id` refuses an ID that exists. After 
 R11|`--spec-id`|It holds one value, is not checked against the files, and can be filtered with `bd list --spec`.|local run with bd 1.3.4 on 2026-12-09
 R12|Beads search|`bd search` matches titles and IDs. `bd query "description=<text>"` finds text in descriptions. `bd sql` does not work in embedded mode.|local run with bd 1.3.4 on 2026-12-09
 R13|Beads pinned items|`bd close` refuses a pinned item without `--force`, but `bd update` and `bd supersede` work on it. `bd create` refuses `--id` together with `--parent`, and accepts `--deps parent-child:<epic>` instead.|local run with bd 1.3.4 on 2026-12-09
+R14|Beads gates in formulas|A step with `type = "gate"` and `needs` takes its turn in the order of steps, and later steps refuse to close while it is open. A `[steps.gate]` table instead makes a separate gate that is shown as ready from the start. `bd close` respects the order of steps, but `bd gate resolve` does not.|local run with bd 1.3.4 on 2026-12-09
+R15|Beads slice of an epic|`bd show <task> --json` includes the acceptance criteria of linked items, but not the items that its epic links to.|local run with bd 1.3.4 on 2026-12-09
+R16|Beads claim|`bd update --claim` works on a task that a gate or another task blocks.|local run with bd 1.3.4 on 2026-12-09
 
 ## §V INVARIANTS
 V1 to V31 belong to `spc` and are in `docs/spc.md`. Their numbers are not used again.
