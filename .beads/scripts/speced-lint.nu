@@ -244,8 +244,7 @@ def check-tests [items] {
     if $cmd == "" {
         return ($missing | append (problem warning "-" "no test command; set custom.speced.test to run tests"))
     }
-    # The tests run in parallel, one per thread.
-    let failed = ($named | where { test-exists $in } | select file name | uniq | par-each {|t|
+    let run_one = {|t|
         let run = ($cmd | str replace --all "{test}" $t.name | str replace --all "{file}" $t.file)
         let r = (^nu -c $run | complete)
         if $r.exit_code == 0 { [] } else {
@@ -253,7 +252,17 @@ def check-tests [items] {
                 problem error $n.id $"test fails: ($run)"
             }
         }
-    } | flatten)
+    }
+    # Tests that share files or folders fail when they run together, so
+    # they run in parallel only when custom.speced.parallel is true.
+    let parallel = (^bd config get custom.speced.parallel --json | from json
+        | get -o value | default "") == "true"
+    let todo = ($named | where { test-exists $in } | select file name | uniq)
+    let failed = if $parallel {
+        $todo | par-each $run_one | flatten
+    } else {
+        $todo | each $run_one | flatten
+    }
     $missing | append $failed
 }
 

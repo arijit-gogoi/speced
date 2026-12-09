@@ -134,7 +134,9 @@ nu .beads/scripts/speced-view.nu --graph <id> --open   # draw what links to an i
 - `--tests` looks for each test name in its file, or in the files that git tracks, and runs it with the
   command in `custom.speced.test`. In it, `{test}` stands for the name and `{file}` for the file.
   Nushell runs the command. Set it once:
-  `bd config set custom.speced.test "cargo test {test}"`.
+  `bd config set custom.speced.test "cargo test {test}"`. The tests run one after the other, or in
+  parallel after `bd config set custom.speced.parallel true`. Set it only if no two tests share a
+  file or a folder.
 - If the project has the hooks from speced's `docs/setup.md`, they run `speced-lint` after `bd`
   changes the spec, and `--tests` before `git push`. Otherwise run it yourself after you change the
   spec and before you push.

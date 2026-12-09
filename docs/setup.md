@@ -76,6 +76,10 @@ The Beads data is backed up to the git remote of the project, in `refs/dolt/data
    bun test {file} -t (r#'{test}'# | str replace -ar '[\\^$.|?*+()\[\]{}]' '\$0')
    ```
 
+   `speced-lint --tests` runs the tests one after the other. If no two tests share a file or a
+   folder, run them in parallel: `bd config set custom.speced.parallel true`. The tests of joeff
+   share folders and fail in parallel, so joeff leaves it unset.
+
 4. Commit `.beads/` and `.claude/`, and push the code:
 
    ```
