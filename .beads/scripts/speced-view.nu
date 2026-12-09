@@ -76,16 +76,29 @@ def risks [items] {
 
 # Fill colors of the boxes, by kind. Other kinds are grey.
 const KIND_COLOR = {
-    goal: "#f5e6c8"
-    constraint: "#f3d1d1"
-    interface: "#cfe3f7"
-    finding: "#e2d9f3"
-    invariant: "#d4ecd9"
-    epic: "#fff6d5"
-    task: "#ffffff"
-    bug: "#ffe0cc"
-    spike: "#e8f4f4"
-    decision: "#fbe3f0"
+    goal: "#3d3520"
+    constraint: "#402626"
+    interface: "#1f3347"
+    finding: "#332b47"
+    invariant: "#213a28"
+    epic: "#3d3a1e"
+    task: "#2a2d32"
+    bug: "#42291b"
+    spike: "#1e3838"
+    decision: "#3e2335"
+}
+# Border colors, by kind. The theme is dark.
+const KIND_EDGE = {
+    goal: "#d9b45a"
+    constraint: "#e06c6c"
+    interface: "#5ea1e6"
+    finding: "#a58bdc"
+    invariant: "#6cc08a"
+    epic: "#d9c75a"
+    task: "#8b929a"
+    bug: "#e8915a"
+    spike: "#5ec2c2"
+    decision: "#d77bb0"
 }
 const BOX_W = 300
 const MAIN_W = 420
@@ -145,18 +158,21 @@ def box-h [lines] { 26 + ($lines | length) * $LINE }
 
 def box [it, x: int, y: int, w: int, lines] {
     let closed = $it.status == closed
-    let fill = if $closed { "#f4f4f4" } else {
-        $KIND_COLOR | get -o $it.issue_type | default "#eeeeee"
+    let fill = if $closed { "#222326" } else {
+        $KIND_COLOR | get -o $it.issue_type | default "#2a2d32"
+    }
+    let stroke = if $closed { "#55595f" } else {
+        $KIND_EDGE | get -o $it.issue_type | default "#8b929a"
     }
     let dash = if $closed { " stroke-dasharray='5 3'" } else { "" }
-    let ink = if $closed { "#888888" } else { "#222222" }
+    let ink = if $closed { "#7d8288" } else { "#d4d7dc" }
     let head = ($"($it.id) · ($it.issue_type) · ($it.status)" | esc)
     let body = ($lines | enumerate | each {|e|
         $"<text x='($x + 10)' y='($y + 36 + $e.index * $LINE)' fill='($ink)'>($e.item | esc)</text>"
     })
     [
         "<g>"
-        $"<rect x='($x)' y='($y)' width='($w)' height='(box-h $lines)' rx='6' fill='($fill)' stroke='#555555'($dash)/>"
+        $"<rect x='($x)' y='($y)' width='($w)' height='(box-h $lines)' rx='6' fill='($fill)' stroke='($stroke)'($dash)/>"
         $"<text x='($x + 10)' y='($y + 18)' font-weight='bold' fill='($ink)'>($head)</text>"
     ] ++ $body ++ ["</g>"] | str join "\n"
 }
@@ -168,8 +184,8 @@ def edge [fx: int, fy: int, tx: int, ty: int, label: string, at: float] {
     let lx = ($fx + ($tx - $fx) * $at | math round)
     let ly = ($fy + ($ty - $fy) * $at | math round)
     [
-        $"<path d='M ($fx) ($fy) C ($mx) ($fy), ($mx) ($ty), ($tx) ($ty)' fill='none' stroke='#777777' marker-end='url\(#arrow\)'/>"
-        $"<text x='($lx)' y='($ly - 5)' text-anchor='middle' font-size='11' fill='#333333' stroke='#ffffff' stroke-width='3' paint-order='stroke'>($label | esc)</text>"
+        $"<path d='M ($fx) ($fy) C ($mx) ($fy), ($mx) ($ty), ($tx) ($ty)' fill='none' stroke='#7d8590' marker-end='url\(#arrow\)'/>"
+        $"<text x='($lx)' y='($ly - 5)' text-anchor='middle' font-size='11' fill='#c9d1d9' stroke='#17181b' stroke-width='3' paint-order='stroke'>($label | esc)</text>"
     ] | str join "\n"
 }
 
@@ -255,10 +271,10 @@ def graph [items, id: string] {
     let sub = $"($count) Arrows point from an item to what it links to. Closed items are dashed.(if $wide { $' Over ($MAX_FAN) items, so what they link to is left out.' } else { '' })"
     [
         $"<svg xmlns='http://www.w3.org/2000/svg' width='($width)' height='($height)' viewBox='0 0 ($width) ($height)' font-family='Segoe UI, Helvetica, Arial, sans-serif' font-size='12'>"
-        "<defs><marker id='arrow' viewBox='0 0 10 10' refX='10' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M 0 0 L 10 5 L 0 10 z' fill='#777777'/></marker></defs>"
-        "<rect width='100%' height='100%' fill='#ffffff'/>"
-        $"<text x='($LEFT)' y='26' font-size='16' font-weight='bold' fill='#222222'>($caption)</text>"
-        $"<text x='($LEFT)' y='46' fill='#555555'>($sub | esc)</text>"
+        "<defs><marker id='arrow' viewBox='0 0 10 10' refX='10' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M 0 0 L 10 5 L 0 10 z' fill='#7d8590'/></marker></defs>"
+        "<rect width='100%' height='100%' fill='#17181b'/>"
+        $"<text x='($LEFT)' y='26' font-size='16' font-weight='bold' fill='#e6e8eb'>($caption)</text>"
+        $"<text x='($LEFT)' y='46' fill='#9aa0a6'>($sub | esc)</text>"
     ] ++ $edges1 ++ $edges2 ++ $boxes ++ ["</svg>"]
     | str join "\n"
 }
@@ -275,7 +291,7 @@ def html-item [items, it, ids: string] {
     let acc = ($it | get -o acceptance_criteria | default "")
     let spec = ($it | get -o spec_id | default "")
     let cites = (cited-by $items $it.id)
-    let color = ($KIND_COLOR | get -o $it.issue_type | default "#eeeeee")
+    let color = ($KIND_EDGE | get -o $it.issue_type | default "#8b929a")
     [
         $"<section class='item' id='($it.id)' style='border-left-color: ($color)'>"
         $"<h3><a href='#($it.id)'>($it.id)</a>: ($it.title | inline $ids)</h3>"
@@ -328,15 +344,15 @@ def html-page [items, name: string] {
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         $"<title>Spec of ($name | esc)</title>"
         "<style>"
-        "body { font: 15px/1.5 'Segoe UI', Helvetica, Arial, sans-serif; color: #222; max-width: 920px; margin: 0 auto; padding: 0 20px 60px; }"
-        "nav { position: sticky; top: 0; background: #fff; padding: 10px 0; border-bottom: 1px solid #ddd; }"
-        "h2 { margin-top: 36px; border-bottom: 1px solid #ddd; }"
-        ".item { border-left: 6px solid #eee; padding: 2px 14px; margin: 14px 0; background: #fafafa; }"
+        "body { font: 15px/1.5 'Segoe UI', Helvetica, Arial, sans-serif; color: #d4d7dc; background: #17181b; max-width: 920px; margin: 0 auto; padding: 0 20px 60px; }"
+        "nav { position: sticky; top: 0; background: #17181b; padding: 10px 0; border-bottom: 1px solid #33363b; }"
+        "h1, h2, h3 { color: #e6e8eb; } h2 { margin-top: 36px; border-bottom: 1px solid #33363b; }"
+        ".item { border-left: 6px solid #8b929a; padding: 2px 14px; margin: 14px 0; background: #212327; }"
         ".item h3 { font-size: 16px; margin: 8px 0; }"
         ".text { white-space: pre-wrap; }"
-        "code { background: #eee; padding: 0 3px; border-radius: 3px; font-size: 13px; }"
-        "a { color: #1a5fb4; text-decoration: none; } a:hover { text-decoration: underline; }"
-        ":target { outline: 2px solid #1a5fb4; }"
+        "code { background: #2f3238; color: #e6c07b; padding: 0 3px; border-radius: 3px; font-size: 13px; }"
+        "a { color: #6cb6ff; text-decoration: none; } a:hover { text-decoration: underline; }"
+        ":target { outline: 2px solid #6cb6ff; } html { color-scheme: dark; background: #17181b; }"
         "</style></head><body>"
         $"<h1>Spec of ($name | esc)</h1>"
         $"<p>Made by speced-view from Beads on ($date). Do not edit or commit it.</p>"
