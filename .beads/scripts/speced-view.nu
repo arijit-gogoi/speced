@@ -87,11 +87,12 @@ const KIND_COLOR = {
     decision: "#fbe3f0"
 }
 const BOX_W = 300
-const BOX_H = 44
-const ROW = 58
+const MAIN_W = 420
 const GAP = 150
+const GAP_Y = 14
 const TOP = 70
 const LEFT = 20
+const LINE = 15
 const MAX_FAN = 12
 
 def esc [] {
@@ -107,7 +108,41 @@ def clip [n: int] {
     } else { $s }
 }
 
-def box [it, x: int, y: int] {
+# Split text into lines of at most n characters. Words are kept whole,
+# except a word longer than a line, which is cut. Nothing is dropped.
+def wrap [n: int] {
+    $in | lines | each {|para|
+        let words = ($para | split row " " | where $it != "" | each {|w|
+            if ($w | str length) <= $n { [$w] } else {
+                $w | split chars | chunks $n | each { str join }
+            }
+        } | flatten)
+        if ($words | is-empty) { [""] } else {
+            $words | reduce -f [] {|w, acc|
+                if ($acc | is-empty) { [$w] } else {
+                    let last = ($acc | last)
+                    if (($last | str length) + 1 + ($w | str length)) <= $n {
+                        $acc | drop 1 | append $"($last) ($w)"
+                    } else { $acc | append $w }
+                }
+            }
+        }
+    } | flatten
+}
+
+# The lines of text in a box: the full title, and for the item that the
+# graph is about, also its full description.
+def box-lines [it, main: bool] {
+    let chars = if $main { 62 } else { 44 }
+    let title = ($it.title | wrap $chars)
+    if not $main { return $title }
+    let desc = ($it | get -o description | default "" | str trim)
+    if $desc == "" { $title } else { $title | append "" | append ($desc | wrap $chars) }
+}
+
+def box-h [lines] { 26 + ($lines | length) * $LINE }
+
+def box [it, x: int, y: int, w: int, lines] {
     let closed = $it.status == closed
     let fill = if $closed { "#f4f4f4" } else {
         $KIND_COLOR | get -o $it.issue_type | default "#eeeeee"
@@ -115,13 +150,14 @@ def box [it, x: int, y: int] {
     let dash = if $closed { " stroke-dasharray='5 3'" } else { "" }
     let ink = if $closed { "#888888" } else { "#222222" }
     let head = ($"($it.id) · ($it.issue_type) · ($it.status)" | esc)
-    let title = ($it.title | clip 44 | esc)
+    let body = ($lines | enumerate | each {|e|
+        $"<text x='($x + 10)' y='($y + 36 + $e.index * $LINE)' fill='($ink)'>($e.item | esc)</text>"
+    })
     [
-        $"<g><title>($it.id): ($it.title | esc)</title>"
-        $"<rect x='($x)' y='($y)' width='($BOX_W)' height='($BOX_H)' rx='6' fill='($fill)' stroke='#555555'($dash)/>"
-        $"<text x='($x + 10)' y='($y + 17)' font-weight='bold' fill='($ink)'>($head)</text>"
-        $"<text x='($x + 10)' y='($y + 34)' fill='($ink)'>($title)</text></g>"
-    ] | str join "\n"
+        "<g>"
+        $"<rect x='($x)' y='($y)' width='($w)' height='(box-h $lines)' rx='6' fill='($fill)' stroke='#555555'($dash)/>"
+        $"<text x='($x + 10)' y='($y + 18)' font-weight='bold' fill='($ink)'>($head)</text>"
+    ] ++ $body ++ ["</g>"] | str join "\n"
 }
 
 # An arrow from the item that has the link to the item it points to.
@@ -136,9 +172,23 @@ def edge [fx: int, fy: int, tx: int, ty: int, label: string, at: float] {
     ] | str join "\n"
 }
 
-# The y of row i in a column of n boxes, centered in a column of rows.
-def row-y [rows: int, n: int, i: int] {
-    $TOP + (($rows - $n) * $ROW // 2) + $i * $ROW
+# Stack the boxes of a column, centered in the height of the tallest
+# column. Gives each id its y and its middle.
+def stack [boxes, tallest: int] {
+    let total = (column-h $boxes)
+    let start = $TOP + (($tallest - $total) // 2)
+    $boxes | reduce -f {y: $start, at: {}} {|b, acc|
+        let h = (box-h $b.lines)
+        {
+            y: ($acc.y + $h + $GAP_Y)
+            at: ($acc.at | insert $b.it.id {y: $acc.y, mid: ($acc.y + $h // 2)})
+        }
+    } | get at
+}
+
+def column-h [boxes] {
+    if ($boxes | is-empty) { return 0 }
+    ($boxes | each {|b| box-h $b.lines } | math sum) + (($boxes | length) - 1) * $GAP_Y
 }
 
 # An SVG of one item, the items that link to it, and what else they
@@ -170,35 +220,34 @@ def graph [items, id: string] {
     let col2 = ($others | get -o to | default [] | uniq | each {|t|
         $items | where id == $t | first
     } | sort-by --natural id)
-    let n1 = ($citers | length)
-    let n2 = ($col2 | length)
-    let rows = ([$n1 $n2 1] | math max)
+    let b0 = [{it: $me, lines: (box-lines $me true)}]
+    let b1 = ($citers | each {|c| {it: $c, lines: (box-lines $c false)} })
+    let b2 = ($col2 | each {|c| {it: $c, lines: (box-lines $c false)} })
+    let tallest = ([(column-h $b0) (column-h $b1) (column-h $b2)] | math max)
+    let p0 = (stack $b0 $tallest)
+    let p1 = (stack $b1 $tallest)
+    let p2 = (stack $b2 $tallest)
     let x0 = $LEFT
-    let x1 = $x0 + $BOX_W + $GAP
+    let x1 = $x0 + $MAIN_W + $GAP
     let x2 = $x1 + $BOX_W + $GAP
-    let right = if $n2 > 0 { $x2 } else if $n1 > 0 { $x1 } else { $x0 }
-    let width = ([($right + $BOX_W + $LEFT) 1000] | math max)
-    let height = $TOP + $rows * $ROW + 10
-    let y0 = (row-y $rows 1 0)
-    let y1 = ($citers | enumerate | reduce -f {} {|e, acc|
-        $acc | insert $e.item.id (row-y $rows $n1 $e.index)
-    })
-    let y2 = ($col2 | enumerate | reduce -f {} {|e, acc|
-        $acc | insert $e.item.id (row-y $rows $n2 $e.index)
-    })
-    let open = ($citers | where status != closed | length)
-    let mid = $BOX_H // 2
+    let right = if ($b2 | is-not-empty) { $x2 + $BOX_W } else if ($b1 | is-not-empty) {
+        $x1 + $BOX_W
+    } else { $x0 + $MAIN_W }
+    let width = ([($right + $LEFT) 1000] | math max)
+    let height = $TOP + $tallest + 20
+    let m0 = ($p0 | get $id | get mid)
     let edges1 = ($citers | each {|c|
-        let y = ($y1 | get $c.id)
-        edge $x1 ($y + $mid) ($x0 + $BOX_W) ($y0 + $mid) $c.link 0.3
+        edge $x1 ($p1 | get $c.id | get mid) ($x0 + $MAIN_W) $m0 $c.link 0.3
     })
     let edges2 = ($others | each {|o|
-        edge ($x1 + $BOX_W) (($y1 | get $o.from) + $mid) $x2 (($y2 | get $o.to) + $mid) $o.type 0.8
+        edge ($x1 + $BOX_W) ($p1 | get $o.from | get mid) $x2 ($p2 | get $o.to | get mid) $o.type 0.8
     })
-    let boxes = ([(box $me $x0 $y0)]
-        ++ ($citers | each {|c| box $c $x1 ($y1 | get $c.id) })
-        ++ ($col2 | each {|c| box $c $x2 ($y2 | get $c.id) }))
+    let boxes = (($b0 | each {|b| box $b.it $x0 ($p0 | get $b.it.id | get y) $MAIN_W $b.lines })
+        ++ ($b1 | each {|b| box $b.it $x1 ($p1 | get $b.it.id | get y) $BOX_W $b.lines })
+        ++ ($b2 | each {|b| box $b.it $x2 ($p2 | get $b.it.id | get y) $BOX_W $b.lines }))
     let caption = ($"($me.id): ($me.title)" | clip 90 | esc)
+    let open = ($citers | where status != closed | length)
+    let n1 = ($citers | length)
     let count = if $n1 == 0 { "Nothing links to it." } else if $n1 == 1 {
         $"1 item links to it, ($open) of them open."
     } else { $"($n1) items link to it, ($open) of them open." }

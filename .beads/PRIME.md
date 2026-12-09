@@ -135,8 +135,8 @@ nu .beads/scripts/speced-view.nu --graph <id> --open   # draw what links to an i
 - If the project has the hooks from speced's `docs/setup.md`, they run `speced-lint` after `bd`
   changes the spec, and `--tests` before `git push`. Otherwise run it yourself after you change the
   spec and before you push.
-- `--graph <id>` draws the item, the items that link to it with the type of each link, and what
-  else those items link to. Closed items are dashed. `--open` saves it in the temp folder and opens
+- `--graph <id>` draws the item with its full title and description, the items that link to it
+  with the type of each link, and what else those items link to. Those show their full titles. Closed items are dashed. `--open` saves it in the temp folder and opens
   it. Without `--open`, it prints the SVG. It needs no other program.
 - Read the output of `speced-view`, but never commit it. Beads stays the only source.
 
