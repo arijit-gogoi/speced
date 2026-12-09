@@ -5,6 +5,7 @@
 #
 # Tests that need Beads make a scratch repo in the temp folder and remove it
 # afterwards. Each one takes about 20 seconds, most of it for `bd init`.
+# The tests run in parallel.
 
 const ROOT = path self ../
 const LINT = path self ../.beads/scripts/speced-lint.nu
@@ -25,10 +26,13 @@ def --wrapped bd-ok [...args: string] {
     $r.stdout
 }
 
+def temp-root [] {
+    $env.TEMP? | default ($env.TMPDIR? | default "/tmp")
+}
+
 # Run a closure inside a new scratch repo with Beads and the speced kinds.
 def scratch [body: closure] {
-    let dir = ($env.TEMP? | default ($env.TMPDIR? | default "/tmp")
-        | path join $"speced-test-(random chars --length 8)")
+    let dir = (temp-root | path join $"($env.SPECED_TEST_RUN)-(random chars --length 8)")
     mkdir $dir
     let result = (try {
         cd $dir
@@ -232,6 +236,7 @@ def tests [] {
 }
 
 def main [name?: string] {
+    $env.SPECED_TEST_RUN = $"speced-test-(random chars --length 6)"
     let all = (tests)
     let names = if $name == null { $all | columns } else {
         if $name not-in ($all | columns) {
@@ -240,7 +245,8 @@ def main [name?: string] {
         }
         [$name]
     }
-    let failed = ($names | each {|n|
+    # Each test has its own scratch repo, so they run in parallel.
+    let failed = ($names | par-each --keep-order {|n|
         let err = (try { do ($all | get $n); null } catch {|e| $e.msg })
         if $err == null {
             print $"ok   ($n)"
@@ -250,5 +256,10 @@ def main [name?: string] {
             $n
         }
     } | compact)
+    # On Windows, a folder that a parallel test was still in may stay
+    # behind empty. Remove what this run left.
+    for d in (glob ((temp-root | str replace --all '\' '/') + $"/($env.SPECED_TEST_RUN)-*")) {
+        try { rm -rf $d }
+    }
     if not ($failed | is-empty) { exit 1 }
 }

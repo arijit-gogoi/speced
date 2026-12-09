@@ -244,7 +244,8 @@ def check-tests [items] {
     if $cmd == "" {
         return ($missing | append (problem warning "-" "no test command; set custom.speced.test to run tests"))
     }
-    let failed = ($named | where { test-exists $in } | select file name | uniq | each {|t|
+    # The tests run in parallel, one per thread.
+    let failed = ($named | where { test-exists $in } | select file name | uniq | par-each {|t|
         let run = ($cmd | str replace --all "{test}" $t.name | str replace --all "{file}" $t.file)
         let r = (^nu -c $run | complete)
         if $r.exit_code == 0 { [] } else {
