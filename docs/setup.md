@@ -62,11 +62,19 @@ The Beads data is backed up to the git remote of the project, in `refs/dolt/data
    ]
    ```
 
-   Not verified: this hook was tried only with a payload piped in by hand under Git Bash, not in a
-   live Claude Code session.
+   If `git config core.hooksPath` prints nothing, `bd init` added no hooks. Then put the lines in
+   `.git/hooks/pre-push` instead, after a first line `#!/bin/sh`. Git does not track that file.
 
-   If the invariants name tests, set the command that runs one of them. `{test}` stands for its name:
-   `bd config set custom.speced.test "cargo test {test}"`.
+   The PostToolUse hook was tried in a live Claude Code session on 2026-12-09: after `bd update`
+   unpinned an invariant, Claude saw the error.
+
+   If the invariants name tests, set the command that runs one of them. `{test}` stands for its name
+   and `{file}` for its file: `bd config set custom.speced.test "cargo test {test}"`. The name goes
+   into the command as it is. If the test runner takes a pattern, escape it in Nushell. For Bun:
+
+   ```
+   bun test {file} -t (r#'{test}'# | str replace -ar '[\\^$.|?*+()\[\]{}]' '\$0')
+   ```
 
 4. Commit `.beads/` and `.claude/`, and push the code:
 
