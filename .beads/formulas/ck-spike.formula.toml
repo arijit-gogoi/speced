@@ -44,8 +44,12 @@ needs = ["scope"]
 description = '''
 Prefer the first source: official documentation, the source code, the
 standard, the paper. For anything that matters, find a second, independent
-source. If you can run an experiment, do so in a scratch folder, and keep
-its code out of the project.
+source.
+
+If you can run an experiment, write it in the project, in a file named
+`<idea>-spike` with the usual extension: `auth-spike.rs`,
+`auth-spike.py`. Put it where the real code would go, so that it can
+become that code. Keep one idea in each spike file.
 
 For a large search, a sub-agent may read the sources and return only the
 answers with their sources. This is the only formula that uses sub-agents
@@ -66,6 +70,8 @@ and end its text with the source:
 
 - A source is a URL, a document with its section, or a command with its
   version and date. Copy names and versions exactly.
+- A spike file is a source too. Name its path and the command that ran
+  it: "Source: src/auth-spike.rs, run with cargo test on 2026-12-09".
 - If you could not check an answer, start its text with "Not verified:"
   and say why. Never write it as a fact.
 - If sources disagree, record both and ask the user to choose.
@@ -73,9 +79,9 @@ and end its text with the source:
   `bd dep add <task> <finding> -t tracks`. The task then shows the text of
   the finding.
 
-This formula writes only its spike, new findings, and links to them. If an
-answer changes a goal, constraint, interface or invariant, hand that to
-`ck-spec`.
+This formula writes only its spike, spike files, new findings, and links
+to them. If an answer changes a goal, constraint, interface or
+invariant, hand that to `ck-spec`.
 '''
 
 [[steps]]
@@ -86,6 +92,16 @@ description = '''
 If the questions are answered, run
 `bd close <spike> --reason "Answered by <findings>"`. This unblocks the
 tasks that waited.
+
+Then decide what happens to each spike file, and say it in the spike with
+`bd note`:
+
+- Reuse: rename it into the real code, for example `auth-spike.rs` to
+  `auth.rs`. Change the source in its findings to the new path.
+- Keep: leave it for later. Its findings still name it.
+- Remove: if the experiment failed, delete the file. Change its findings
+  to say that it was removed. If the file was committed, name the last
+  commit that has it.
 
 If they are not, do not close the spike. Add a note with what you learned
 and what is missing, and run `bd unclaim <spike>`. Ask the user whether to

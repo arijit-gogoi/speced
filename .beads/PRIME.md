@@ -74,7 +74,7 @@ bd supersede <old> --with <new>               # then move the links, see below
 |---|---|---|
 | sharpen a vague idea | `ck-grill` | nothing; it hands its answers to `ck-spec` |
 | write or change the spec | `ck-spec` | every kind |
-| answer a question with facts | `ck-spike` | its spike, new findings, and links to them |
+| answer a question with facts | `ck-spike` | its spike, `<idea>-spike` files, new findings, and links to them |
 | test a plan before risky work | `ck-review` | gates; it hands new invariants to `ck-spec` |
 | build a task | `ck-build` | the status of tasks, gates, code |
 | compare the spec with the code | `ck-check` | nothing |
