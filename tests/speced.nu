@@ -9,6 +9,7 @@
 
 const ROOT = path self ../
 const LINT = path self ../.beads/scripts/speced-lint.nu
+const INSTALL = path self ../.beads/scripts/speced-install.nu
 const FORMULAS = path self ../.beads/formulas
 
 def check [ok: bool, text: string] {
@@ -64,6 +65,69 @@ def step [f, id: string] {
 
 def needs [f, id: string] {
     step $f $id | get -o needs | default []
+}
+
+# The files that speced-install copies, as paths below the root.
+const INSTALLED = [
+    .beads/PRIME.md
+    .beads/formulas/se-build.formula.toml
+    .beads/formulas/se-review.formula.toml
+    .beads/formulas/se-spec.formula.toml
+    .beads/formulas/se-spike.formula.toml
+    .beads/scripts/speced-install.nu
+    .beads/scripts/speced-lint.nu
+    .beads/scripts/speced-view.nu
+]
+
+def --wrapped git-ok [dir: path, ...args: string] {
+    let r = (^git -C $dir -c user.name=test -c user.email=test@example.com ...$args | complete)
+    check ($r.exit_code == 0) $"git ($args | str join ' ') failed: ($r.stdout)($r.stderr)"
+    $r.stdout | str trim
+}
+
+# Run a closure with two new folders: a git repo that holds a committed
+# copy of the speced files, as the source, and an empty project.
+def with-source [body: closure] {
+    let dir = (temp-root | path join $"($env.SPECED_TEST_RUN)-(random chars --length 8)")
+    let src = ($dir | path join source)
+    let proj = ($dir | path join project)
+    mkdir $proj
+    let result = (try {
+        for f in $INSTALLED {
+            mkdir ($src | path join $f | path dirname)
+            cp ($ROOT | path join $f) ($src | path join $f)
+        }
+        git-ok $src init -q
+        git-ok $src add .
+        git-ok $src commit -q -m source
+        cd $proj
+        do $body $src $proj
+        null
+    } catch {|e| $e.msg })
+    cd $ROOT
+    # Dolt may hold a file for a moment after bd exits, so try a few times.
+    for _ in 1..10 {
+        if not ($dir | path exists) { break }
+        try { rm -rf $dir }
+        if ($dir | path exists) { sleep 500ms }
+    }
+    if $result != null { error make {msg: $result} }
+}
+
+def --wrapped install [proj: path, src: path, ...flags: string] {
+    ^nu $INSTALL $proj --from $src ...$flags | complete
+}
+
+# Every file of a project that git does not ignore, with a hash of its
+# content, and the settings that speced-install may write.
+def snapshot [proj: path] {
+    let files = (git-ok $proj ls-files -co --exclude-standard | lines | sort
+        | each {|f| {name: $f, hash: (open --raw ($proj | path join $f) | hash sha256)} })
+    {files: $files, kinds: (bd-ok config get types.custom --json)}
+}
+
+def count [text: string, part: string] {
+    ($text | split row $part | length) - 1
 }
 
 def tests [] {
@@ -233,6 +297,125 @@ def tests [] {
             has $review "It waits for the user only if an interface is dropped." "se-review"
             let prime = (open --raw ($ROOT | path join .beads/PRIME.md))
             has $prime "Only three changes wait for the user" "PRIME.md"
+        }
+
+        # speced-v45
+        v45_install_copies_and_stamps: {||
+            with-source {|src, proj|
+                let r = (install $proj $src)
+                check ($r.exit_code == 0) $"install exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+                for f in $INSTALLED {
+                    let got = ($proj | path join $f)
+                    check ($got | path exists) $"($f) was not copied"
+                    check ((open --raw $got) == (open --raw ($ROOT | path join $f))) $"($f) differs from the source"
+                    has $r.stdout $"changed ($f)" "install"
+                }
+                let commit = (git-ok $src rev-parse HEAD)
+                let stamp = (open --raw ($proj | path join .beads/speced-version) | str trim)
+                check ($stamp == $commit) $"the stamp is ($stamp), the source is at ($commit)"
+                # What speced-i19 adds to a project that had no database.
+                let kinds = (bd-ok config get types.custom --json | from json | get value)
+                check ($kinds == "goal,constraint,interface,finding,invariant") $"types.custom is ($kinds)"
+                let hooks = (git-ok $proj rev-parse --git-path hooks)
+                has (open --raw ($proj | path join $hooks | path join pre-push)) "speced-lint.nu --tests" "pre-push"
+                let settings = (open --raw ($proj | path join .claude/settings.json))
+                has $settings "bd prime --hook-json" "settings.json"
+                has $settings "speced-lint.nu" "settings.json"
+                check (not ($proj | path join AGENTS.md | path exists)) "install made AGENTS.md"
+                check (not ($proj | path join CLAUDE.md | path exists)) "install made CLAUDE.md"
+            }
+        }
+
+        # speced-v46
+        v46_install_keeps_what_the_project_owns: {||
+            with-source {|src, proj|
+                git-ok $proj init -q
+                bd-ok init --prefix sx --skip-agents --non-interactive --quiet
+                bd-ok config set types.custom "widget,goal"
+                bd-ok config set custom.speced.test "echo {test}"
+                bd-ok create Goal --id sx-g1 -t goal --status pinned -d goal
+                bd-ok create Task --id sx-t1 -d task
+                "mine\n" | save CLAUDE.md
+                "mine\n" | save AGENTS.md
+                let pre_push = ($proj | path join (git-ok $proj rev-parse --git-path hooks) | path join pre-push)
+                let own_hook = (open --raw $pre_push)
+                has $own_hook "BEGIN BEADS INTEGRATION" "the pre-push hook of bd init"
+                "echo foreign\n" | save --append $pre_push
+                mkdir .claude
+                {
+                    permissions: {allow: ["Bash(ls)"]}
+                    hooks: {PostToolUse: [{matcher: "Edit", hooks: [{type: "command", command: "echo foreign"}]}]}
+                } | to json | save .claude/settings.json
+                let before = (bd-ok --readonly export)
+
+                let r = (install $proj $src)
+                check ($r.exit_code == 0) $"install exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+
+                check ((bd-ok --readonly export) == $before) "install changed the items"
+                let kinds = (bd-ok config get types.custom --json | from json | get value)
+                check ($kinds == "widget,goal,constraint,interface,finding,invariant") $"types.custom is ($kinds)"
+                let test = (bd-ok config get custom.speced.test --json | from json | get value)
+                check ($test == "echo {test}") $"custom.speced.test is ($test)"
+                check ((open --raw CLAUDE.md) == "mine\n") "install changed CLAUDE.md"
+                check ((open --raw AGENTS.md) == "mine\n") "install changed AGENTS.md"
+                let hook = (open --raw $pre_push)
+                check ($hook starts-with ($own_hook + "echo foreign\n")) "install changed the lines of the pre-push hook"
+                has $hook "speced-lint.nu --tests" "pre-push"
+                let settings = (open .claude/settings.json)
+                check ($settings.permissions.allow == ["Bash(ls)"]) "install changed the permissions"
+                let post = ($settings.hooks.PostToolUse | each { $in.hooks.command } | flatten)
+                check ($post == ["echo foreign"
+                    "nu --stdin \"$CLAUDE_PROJECT_DIR/.beads/scripts/speced-lint.nu\" --hook"]) $"PostToolUse runs ($post)"
+                let start = ($settings.hooks.SessionStart | each { $in.hooks.command } | flatten)
+                check ($start == ["bd prime --hook-json"]) $"SessionStart runs ($start)"
+            }
+        }
+
+        # speced-v47
+        v47_install_twice_changes_nothing: {||
+            with-source {|src, proj|
+                let r = (install $proj $src)
+                check ($r.exit_code == 0) $"install exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+                let before = (snapshot $proj)
+                let r = (install $proj $src)
+                check ($r.exit_code == 0) $"the second install exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+                check ($r.stdout | lines | all { not ($in starts-with "changed") }) $"the second install says: ($r.stdout)"
+                has $r.stdout "up to date" "the second install"
+                check ((snapshot $proj) == $before) "the second install changed a file or a setting"
+                let hooks = (git-ok $proj rev-parse --git-path hooks)
+                let pre_push = (open --raw ($proj | path join $hooks | path join pre-push))
+                check ((count $pre_push "# speced:") == 1) "pre-push holds the speced lines twice"
+                let settings = (open --raw ($proj | path join .claude/settings.json))
+                check ((count $settings "bd prime --hook-json") == 1) "settings.json holds the bd prime hook twice"
+                check ((count $settings "speced-lint.nu") == 1) "settings.json holds the speced-lint hook twice"
+            }
+        }
+
+        # speced-v48
+        v48_check_reports_an_old_copy: {||
+            with-source {|src, proj|
+                # No stamp: exit 1, and not even a database is made.
+                let r = (install $proj $src --check)
+                check ($r.exit_code == 1) $"--check without a stamp exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+                has $r.stdout "project: none" "--check"
+                check (ls -a $proj | is-empty) "--check made a file in an empty project"
+
+                let r = (install $proj $src)
+                check ($r.exit_code == 0) $"install exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+                let old = (git-ok $src rev-parse HEAD)
+                let r = (install $proj $src --check)
+                check ($r.exit_code == 0) $"--check after an install exits with ($r.exit_code): ($r.stdout)"
+
+                "\nA newer line.\n" | save --append ($src | path join .beads/PRIME.md)
+                git-ok $src commit -q -a -m newer
+                let new = (git-ok $src rev-parse HEAD)
+                let before = (snapshot $proj)
+                let r = (install $proj $src --check)
+                check ($r.exit_code == 1) $"--check on an old copy exits with ($r.exit_code): ($r.stdout)"
+                has $r.stdout $"project: ($old)" "--check"
+                has $r.stdout $"source:  ($new)" "--check"
+                check ((snapshot $proj) == $before) "--check changed a file or a setting"
+            }
         }
     }
 }
