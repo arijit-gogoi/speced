@@ -62,7 +62,11 @@ For each of these, look for the case where the plan breaks:
 3. Interface: does it match what its callers expect? Name the caller.
 4. Constraints: do two of them contradict each other, or a finding?
 5. Edge: which input, order, failure or concurrent use does no task cover?
-6. Size of tasks: is one too vague to start, or too small to matter?
+6. Worst case: for an action that deletes, overwrites, sends or spends,
+   name the worst target that the rules still allow. A list of what is
+   forbidden always misses one. Prefer a list of what is allowed, and
+   treat a rule without one as a BLOCK.
+7. Size of tasks: is one too vague to start, or too small to matter?
 
 Give every problem a file and line, an item ID or a source as evidence,
 and one class:

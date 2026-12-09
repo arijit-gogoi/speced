@@ -103,6 +103,14 @@ other work that you find as a new task.
 
 In the spec, change only tasks and gates. Everything else goes through
 `ck-spec`, `ck-backprop` or `ck-spike`.
+
+If the spec of this task changes during the build:
+
+1. Read the task again with `bd show {{task}} --json`.
+2. Change the plan, and show the user what changed. If an invariant or
+   an interface changed, ask again whether to build it, and wait.
+3. Put the new list of tests in the proof gate:
+   `bd update <gate> -d "<tests>"`
 '''
 
 [[steps]]

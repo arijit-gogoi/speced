@@ -66,8 +66,13 @@ Write a short summary with the goal, the constraints, the interfaces, the
 behavior that should become invariants, and the open questions that become
 spikes. Use the answers of the user and add nothing.
 
-This formula writes nothing to Beads. Start `ck-spec` with this summary as
-its request, and with `mode=new` if the project has no goal yet. Its
-approval step shows the user the exact text. Then suggest `ck-spike` for
-each question that the outside world must answer.
+This formula writes nothing to Beads.
+
+If the text of an item depends on the answer to an open question, run
+`ck-spike` for that question first. Otherwise the user approves text that
+has to change.
+
+Then start `ck-spec` with this summary as its request, and with
+`mode=new` if the project has no goal yet. Its approval step shows the
+user the exact text. Suggest `ck-spike` for each question that is left.
 '''

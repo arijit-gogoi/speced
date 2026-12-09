@@ -67,12 +67,14 @@ interfaces: Find the code behind each one.
 - EXTRA: the code offers something to the outside world that no interface
   describes.
 
-For both: if the only tasks that cite an item are still open, call it NOT
-BUILT instead of VIOLATED or MISSING.
+For both: if no code for an item exists yet, and only open tasks cite it,
+call it NOT BUILT instead of VIOLATED or MISSING. If code for it exists,
+judge that code, even when an open task still adds its test.
 
 tasks: For each closed task, look for the work that it claims. Call it
-STALE if there is no sign of it. Count open and claimed tasks, but do not
-judge them.
+STALE if there is no sign of it. Skip a closed task whose cited items are
+all closed, because its work was withdrawn on purpose. Count open and
+claimed tasks, but do not judge them.
 
 You may run the test suite if that leaves the repo unchanged.
 '''
