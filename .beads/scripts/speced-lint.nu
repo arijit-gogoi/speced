@@ -115,9 +115,30 @@ def check-closed-cites [items] {
     } | flatten
 }
 
-# The test names in an invariant: each word in backticks.
+# The tests that an invariant names in its acceptance criteria. A line
+# holds test names in backticks, or `path: test name` parts split by "; ",
+# or plain test names split by commas.
 def test-names [text: string] {
-    $text | parse --regex '`([A-Za-z0-9_:./\-]+)`' | get capture0 | uniq
+    $text | lines | each {|line|
+        let l = ($line | str trim | str replace --regex '^[-*]\s*' '')
+        let ticks = ($l | parse --regex '`([A-Za-z0-9_:./\-]+)`' | get capture0)
+        if not ($ticks | is-empty) {
+            $ticks | each {|t| {file: "", name: $t} }
+        } else if ($l =~ '^[^\s:`]+\.[A-Za-z0-9]+:\s*\S') {
+            $l | split row --regex ';\s+(?=[^\s:;]+\.[A-Za-z0-9]+:)' | each {|part|
+                let p = ($part | parse --regex '^(?<file>[^\s:]+):\s*(?<name>.+)$')
+                if ($p | is-empty) { null } else {
+                    {file: $p.0.file, name: ($p.0.name | str trim)}
+                }
+            } | compact
+        } else {
+            $l | split row --regex '[,;]\s*'
+            | each { str replace --regex '\s*\(.*\)$' '' | str trim }
+            | where { $in =~ '^[A-Za-z_][A-Za-z0-9_:.]*$' }
+            | where { ($in | str lowercase) not-in [none, todo, tbd] }
+            | each {|n| {file: "", name: $n} }
+        }
+    } | flatten | uniq
 }
 
 def check-invariants [items] {
@@ -129,7 +150,7 @@ def check-invariants [items] {
         if ($acc | str trim) == "" {
             problem warning $it.id "invariant names no test in --acceptance"
         } else if (test-names $acc | is-empty) {
-            problem warning $it.id "acceptance names no test in backticks"
+            problem warning $it.id "cannot read a test name in --acceptance"
         } else { null }
     }
     | compact
@@ -185,34 +206,44 @@ def check-conditions [] {
     } | flatten
 }
 
+def test-exists [t] {
+    if $t.file != "" {
+        if not ($t.file | path exists) { return false }
+        # Source code escapes quotes and backslashes, so compare without them.
+        let code = (open --raw $t.file | str replace --all '\' '')
+        $code | str contains ($t.name | str replace --all '\' '')
+    } else {
+        (^git grep -l -w -F -e $t.name | complete).exit_code == 0
+    }
+}
+
 def check-tests [items] {
-    let cmd = (^bd config get custom.speced.test --json | from json | get -o value | default "")
+    let cmd = (^bd config get custom.speced.test --json | from json
+        | get -o value | default "")
     let named = ($items
         | where issue_type == invariant
         | where status == pinned
         | each {|it|
             test-names ($it | get -o acceptance_criteria | default "")
-            | each {|t| {id: $it.id, test: $t} }
+            | each {|t| $t | insert id $it.id }
         }
         | flatten)
-    let missing = ($named | each {|n|
-        let found = (^git grep -l -w -F -e $n.test | complete)
-        if $found.exit_code == 0 { null } else {
-            problem error $n.id $"test ($n.test) is not in the code"
-        }
-    } | compact)
+    let missing = ($named | where { not (test-exists $in) } | each {|t|
+        let where = if $t.file == "" { "" } else { $" in ($t.file)" }
+        problem error $t.id $"test is not in the code($where): ($t.name)"
+    })
     if $cmd == "" {
         return ($missing | append (problem warning "-" "no test command; set custom.speced.test to run tests"))
     }
-    let failed = ($named | get test | uniq | each {|t|
-        let run = ($cmd | str replace --all "{test}" $t)
-        let r = (^nu -c $"^($run)" | complete)
-        if $r.exit_code == 0 { null } else {
-            $named | where test == $t | each {|n|
-                problem error $n.id $"test ($t) fails: ($run)"
+    let failed = ($named | where { test-exists $in } | select file name | uniq | each {|t|
+        let run = ($cmd | str replace --all "{test}" $t.name | str replace --all "{file}" $t.file)
+        let r = (^nu -c $run | complete)
+        if $r.exit_code == 0 { [] } else {
+            $named | where name == $t.name and file == $t.file | each {|n|
+                problem error $n.id $"test fails: ($run)"
             }
         }
-    } | compact | flatten)
+    } | flatten)
     $missing | append $failed
 }
 

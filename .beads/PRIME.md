@@ -30,7 +30,8 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
 | `spike` | s | A question to answer within a time limit | open, closed |
 | `decision` | d | A question that the user answers | open, closed |
 
-- An invariant names its tests in `--acceptance`, each in backticks: `` `expired_token_is_refused` ``.
+- An invariant names its tests in `--acceptance`, so that `speced-lint` can find them: test names split
+  by commas, such as `expired_token_is_refused`, or `<file>: <test name>` parts split by "; ".
 - A finding gives its source in the description. Mark a claim without one as "not verified".
 - An unanswered question that blocks work is a spike, never a guess.
 - A risk is a decision with the label `risk`, which blocks the tasks it affects. The user's answer
@@ -123,8 +124,9 @@ nu .beads/scripts/speced-view.nu           # print the whole spec as one Markdow
   letter does not match the kind, open work that cites a closed item, missing `--spec-id` files and
   formula conditions with an unknown value. These are errors, and it exits with 1. Invariants without
   tests and findings without a source are warnings.
-- `--tests` looks for each test name in the files that git tracks, and runs it with the command in
-  `custom.speced.test`, where `{test}` stands for the name. Nushell runs the command. Set it once:
+- `--tests` looks for each test name in its file, or in the files that git tracks, and runs it with the
+  command in `custom.speced.test`. In it, `{test}` stands for the name and `{file}` for the file.
+  Nushell runs the command. Set it once:
   `bd config set custom.speced.test "cargo test {test}"`.
 - A hook runs `speced-lint` after `bd` changes the spec, and `--tests` before `git push`.
 - Read the output of `speced-view`, but never commit it. Beads stays the only source.
