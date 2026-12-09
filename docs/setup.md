@@ -33,22 +33,23 @@ The Beads data is backed up to the git remote of the project, in `refs/dolt/data
    `bd prime` now prints PRIME.md, and `bd formula list` shows 8 formulas. To use the formulas in every
    project instead, copy them to `~/.beads/formulas/`.
 
-3. Name the Dolt remote. `bd dolt push` refuses to adopt the git origin on its own. For GitHub, the URL
-   is `git+https://github.com/<owner>/<repo>.git`:
-
-   ```
-   bd dolt remote add origin <url>
-   bd config set sync.remote <url>
-   ```
-
-4. Commit `.beads/`, and push the code and the data:
+3. Commit `.beads/` and push the code:
 
    ```
    git add .beads
    git commit -m "chore: add speced"
    git push
-   bd dolt push
    ```
+
+4. Push the data. The plain `bd dolt push` refuses to adopt the git origin on its own, and
+   `bd dolt remote add` refuses a URL that matches the git origin. So give consent on the first push:
+
+   ```
+   bd dolt push --yes
+   ```
+
+   It adds the Dolt remote `origin`, sets `sync.remote`, and commits `.beads/config.yaml`. Run
+   `git push` again for that commit. Later pushes need only `bd dolt push`.
 
 5. Check the backup. In a new clone, `bd bootstrap` restores the items and the kinds:
 
