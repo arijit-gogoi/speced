@@ -106,6 +106,9 @@ Write the test that the invariant names. Put the ID of the invariant in
 the name of the test or in a comment beside it. Run it and see it fail
 because of this bug, not because of a mistake in the test.
 
+If the bug is a hang, run the failing test with a time limit of its own.
+Before the fix it may never end.
+
 Without an invariant, still write a test if one makes sense. If not, close
 this step with the reason.
 '''
