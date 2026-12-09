@@ -14,12 +14,15 @@ $env:PATH = "C:\Users\hp\scoop\apps\git\current\ucrt64\bin;$env:PATH"
 
 The Beads data is backed up to the git remote of the project, in `refs/dolt/data`.
 
-1. Create the database. `bd init` commits its files and adds a Beads block to `AGENTS.md` and
-   `CLAUDE.md`:
+1. Create the database. `bd init` commits its files. `--skip-agents` keeps it from adding its Beads
+   blocks to `AGENTS.md` and `CLAUDE.md` and its files for Codex and Cursor. PRIME replaces them:
 
    ```
-   bd init --prefix <p> --non-interactive
+   bd init --prefix <p> --skip-agents --non-interactive
    ```
+
+   In `CLAUDE.md`, one line is enough: "The spec and the tasks live in Beads. `bd prime` prints how
+   to work with them."
 
 2. Copy the speced files, and set the kinds:
 
@@ -45,21 +48,33 @@ The Beads data is backed up to the git remote of the project, in `refs/dolt/data
    fi
    ```
 
-   Then add this to `"hooks"` in `.claude/settings.json`, so that Claude sees the errors after each
-   change to the spec:
+   Then create `.claude/settings.json` with two hooks. The first prints PRIME at the start of each
+   session. The second lets Claude see the errors after each change to the spec:
 
    ```json
-   "PostToolUse": [
-     {
-       "matcher": "Bash|PowerShell",
-       "hooks": [
+   {
+     "hooks": {
+       "SessionStart": [
          {
-           "type": "command",
-           "command": "nu --stdin \"$CLAUDE_PROJECT_DIR/.beads/scripts/speced-lint.nu\" --hook"
+           "matcher": "",
+           "hooks": [
+             { "type": "command", "command": "bd prime --hook-json" }
+           ]
+         }
+       ],
+       "PostToolUse": [
+         {
+           "matcher": "Bash|PowerShell",
+           "hooks": [
+             {
+               "type": "command",
+               "command": "nu --stdin \"$CLAUDE_PROJECT_DIR/.beads/scripts/speced-lint.nu\" --hook"
+             }
+           ]
          }
        ]
      }
-   ]
+   }
    ```
 
    If `git config core.hooksPath` prints nothing, `bd init` added no hooks. Then put the lines in
