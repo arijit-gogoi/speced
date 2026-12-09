@@ -2,6 +2,7 @@
 #
 #   nu .beads/scripts/speced-view.nu            print to the terminal
 #   nu .beads/scripts/speced-view.nu | save -f /tmp/spec.md
+#   nu .beads/scripts/speced-view.nu --open    as HTML, in the browser
 #   nu .beads/scripts/speced-view.nu --graph <id> | save -f /tmp/<id>.svg
 #   nu .beads/scripts/speced-view.nu --graph <id> --open
 #
@@ -262,16 +263,111 @@ def graph [items, id: string] {
     | str join "\n"
 }
 
-# --graph <id> prints an SVG of the item and what links to it, instead.
-# With --open, it saves the SVG in the temp folder and opens it.
+# Text for HTML: escaped, with `code` marked and item IDs linked to
+# their place in the page. ids is a regex that matches the known IDs.
+def inline [ids: string] {
+    $in | esc
+    | str replace --all --regex '`([^`]+)`' '<code>$1</code>'
+    | str replace --all --regex $ids "<a href='#$1'>$1</a>"
+}
+
+def html-item [items, it, ids: string] {
+    let acc = ($it | get -o acceptance_criteria | default "")
+    let spec = ($it | get -o spec_id | default "")
+    let cites = (cited-by $items $it.id)
+    let color = ($KIND_COLOR | get -o $it.issue_type | default "#eeeeee")
+    [
+        $"<section class='item' id='($it.id)' style='border-left-color: ($color)'>"
+        $"<h3><a href='#($it.id)'>($it.id)</a>: ($it.title | inline $ids)</h3>"
+        $"<div class='text'>($it | get -o description | default '' | inline $ids)</div>"
+        (if $acc != "" { $"<p><b>Tests:</b> ($acc | inline $ids)</p>" })
+        (if $spec != "" { $"<p><b>Background:</b> ($spec | inline $ids)</p>" })
+        (if ($cites | is-not-empty) {
+            $"<p><b>Cited by:</b> ($cites | str join ', ' | inline $ids)</p>"
+        })
+        "</section>"
+    ] | compact | str join "\n"
+}
+
+# The whole spec as one HTML page, with nothing loaded from outside.
+def html-page [items, name: string] {
+    # Link only the IDs that have a place in the page. The longest come
+    # first, so that v4 does not match inside v42.
+    let kinds = ($SECTIONS | get kind)
+    let shown = ($items | where {|it|
+        let spec = ($it.status == pinned and $it.issue_type in $kinds)
+        let risk = ($it.issue_type == decision
+            and "risk" in ($it | get -o labels | default []))
+        $spec or $risk
+    })
+    let alts = ($shown | get id | sort-by { str length } --reverse
+        | each { str replace --all "." "\\." } | str join "|")
+    let ids = $"\\b\(($alts)\)\\b"
+    let sections = ($SECTIONS | each {|s|
+        let rows = ($items | where issue_type == $s.kind | where status == pinned
+            | sort-by --natural id)
+        if ($rows | is-empty) { null } else {
+            {heading: $s.heading, body: ($rows | each {|it| html-item $items $it $ids })}
+        }
+    } | compact)
+    let risks = ($items
+        | where issue_type == decision
+        | where { "risk" in ($in | get -o labels | default []) }
+        | sort-by --natural id
+        | each {|it|
+            let state = if $it.status == closed {
+                $"settled: ($it | get -o close_reason | default '')"
+            } else { "open" }
+            $"<li><a href='#($it.id)' id='($it.id)'>($it.id)</a>: ($it.title | inline $ids) \(($state | inline $ids)\)</li>"
+        })
+    let toc = ($sections | each {|s| $"<a href='#($s.heading)'>($s.heading)</a>" }
+        | append (if ($risks | is-empty) { [] } else { ["<a href='#Risks'>Risks</a>"] })
+        | str join " · ")
+    let date = (date now | format date '%Y-%m-%d')
+    [
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        $"<title>Spec of ($name | esc)</title>"
+        "<style>"
+        "body { font: 15px/1.5 'Segoe UI', Helvetica, Arial, sans-serif; color: #222; max-width: 920px; margin: 0 auto; padding: 0 20px 60px; }"
+        "nav { position: sticky; top: 0; background: #fff; padding: 10px 0; border-bottom: 1px solid #ddd; }"
+        "h2 { margin-top: 36px; border-bottom: 1px solid #ddd; }"
+        ".item { border-left: 6px solid #eee; padding: 2px 14px; margin: 14px 0; background: #fafafa; }"
+        ".item h3 { font-size: 16px; margin: 8px 0; }"
+        ".text { white-space: pre-wrap; }"
+        "code { background: #eee; padding: 0 3px; border-radius: 3px; font-size: 13px; }"
+        "a { color: #1a5fb4; text-decoration: none; } a:hover { text-decoration: underline; }"
+        ":target { outline: 2px solid #1a5fb4; }"
+        "</style></head><body>"
+        $"<h1>Spec of ($name | esc)</h1>"
+        $"<p>Made by speced-view from Beads on ($date). Do not edit or commit it.</p>"
+        $"<nav>($toc)</nav>"
+    ]
+    | append ($sections | each {|s|
+        [$"<h2 id='($s.heading)'>($s.heading)</h2>"] ++ $s.body
+    } | flatten)
+    | append (if ($risks | is-empty) { [] } else {
+        ["<h2 id='Risks'>Risks</h2>" "<ul>"] ++ $risks ++ ["</ul>"]
+    })
+    | append "</body></html>"
+    | str join "\n"
+}
+
+def temp-file [name: string] {
+    let tmp = ($env.TEMP? | default ($env.TMPDIR? | default "/tmp"))
+    $tmp | path join $name
+}
+
+# Without flags, print the spec as Markdown. --open saves it as HTML in
+# the temp folder and opens it. --graph <id> prints an SVG of the item
+# and what links to it; with --open, it saves and opens that instead.
 def main [--graph: string, --open] {
     cd (^git rev-parse --show-toplevel | str trim)
     let items = (load-items)
+    let name = (pwd | path basename)
     if $graph != null {
         let svg = (graph $items $graph)
         if $open {
-            let tmp = ($env.TEMP? | default ($env.TMPDIR? | default "/tmp"))
-            let file = ($tmp | path join $"($graph).svg")
+            let file = (temp-file $"($graph).svg")
             $svg | save -f $file
             start $file
             print $file
@@ -280,7 +376,13 @@ def main [--graph: string, --open] {
         }
         return
     }
-    let name = (pwd | path basename)
+    if $open {
+        let file = (temp-file $"spec-($name).html")
+        html-page $items $name | save -f $file
+        start $file
+        print $file
+        return
+    }
     let parts = ($SECTIONS | each {|s| section $items $s.kind $s.heading }
         | flatten)
     [$"# Spec of ($name)" "" $"Made by speced-view from Beads on (date now | format date '%Y-%m-%d'). Do not edit or commit it." ""]

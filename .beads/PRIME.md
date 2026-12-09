@@ -121,6 +121,7 @@ bd mol burn <run> --force                      # remove the run when it is finis
 nu .beads/scripts/speced-lint.nu           # check the rules of the spec
 nu .beads/scripts/speced-lint.nu --tests   # also check that the named tests exist and pass
 nu .beads/scripts/speced-view.nu           # print the whole spec as one Markdown document
+nu .beads/scripts/speced-view.nu --open    # the same as an HTML page, opened in the browser
 nu .beads/scripts/speced-view.nu --graph <id> --open   # draw what links to an item as SVG
 ```
 
