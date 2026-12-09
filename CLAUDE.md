@@ -5,10 +5,12 @@ them, and a hook runs it at the start of each Claude Code session.
 
 ## Project
 
-speced maps every part of cavekit into Beads, so that a project needs no `SPEC.md` and no cavekit
-plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/`, two Nushell scripts in
-`.beads/scripts/` and a few Beads settings.
-`docs/cavekit.md` lists where each part of cavekit went, and `docs/setup.md` says how to add speced to a project.
+speced gives an agent the goal, the limits and the testable rules of a project from Beads, and
+prescribes no step that a capable model does not need. It consists of `.beads/PRIME.md`, the formulas
+in `.beads/formulas/`, three Nushell scripts in `.beads/scripts/` and a few Beads settings.
+`speced-install` copies these files into other projects, so a change here reaches them with their
+next update. `docs/setup.md` says how to add speced to a project. speced began as cavekit mapped
+into Beads, and `docs/cavekit.md` lists where each part of cavekit went.
 
 - The spec of this repo lives in Beads. Read the goal with `bd list --type goal --status pinned`, and
   what a task must obey with `bd show <task> --json`.

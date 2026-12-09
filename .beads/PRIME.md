@@ -125,6 +125,8 @@ nu .beads/scripts/speced-lint.nu --tests   # also check that the named tests exi
 nu .beads/scripts/speced-view.nu           # print the whole spec as one Markdown document
 nu .beads/scripts/speced-view.nu --open    # the same as an HTML page, opened in the browser
 nu .beads/scripts/speced-view.nu --graph <id> --open   # draw what links to an item as SVG
+nu .beads/scripts/speced-install.nu           # update speced in this project from GitHub
+nu .beads/scripts/speced-install.nu --check   # only say whether this copy is the newest
 ```
 
 - `speced-lint` reports links between the wrong kinds, spec items that are not pinned, IDs whose
@@ -137,9 +139,12 @@ nu .beads/scripts/speced-view.nu --graph <id> --open   # draw what links to an i
   `bd config set custom.speced.test "cargo test {test}"`. The tests run one after the other, or in
   parallel after `bd config set custom.speced.parallel true`. Set it only if no two tests share a
   file or a folder.
-- If the project has the hooks from speced's `docs/setup.md`, they run `speced-lint` after `bd`
-  changes the spec, and `--tests` before `git push`. Otherwise run it yourself after you change the
-  spec and before you push.
+- `speced-install` adds hooks that run `speced-lint` after `bd` changes the spec, and `--tests`
+  before `git push`. If the project has no such hooks, run it yourself after you change the spec
+  and before you push.
+- `speced-install` overwrites `PRIME.md`, the formulas and the scripts with those on `main` of
+  speced, and writes the commit it took into `.beads/speced-version`. So never edit these files
+  in a project: change them in speced. It changes no item.
 - `--graph <id>` draws the item with its full title and description, the items that link to it
   with the type of each link, and what else those items link to. Those show their full titles. Closed items are dashed. `--open` saves it in the temp folder and opens
   it. Without `--open`, it prints the SVG. It needs no other program.

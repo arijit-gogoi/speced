@@ -64,4 +64,4 @@ longer follow them.
 | One commit per task, which names the task and its invariants | `se-build` |
 | One commit for a bug, its invariant, the test and the fix | `se-review` with `subject=bug`. The spec part is in Beads, so the commit names the items. |
 | No sub-agents, except to gather sources for research | The formulas run in the main session. `se-spike` keeps the exception. |
-| No dashboards or extra programs | Changed: two small Nushell scripts in `.beads/scripts/`. `speced-lint` checks the rules, and `speced-view` prints the spec on demand. `bd list` shows the state. |
+| No dashboards or extra programs | Changed: three small Nushell scripts in `.beads/scripts/`. `speced-lint` checks the rules, `speced-view` prints the spec on demand, and `speced-install` copies speced into a project. `bd list` shows the state. |
