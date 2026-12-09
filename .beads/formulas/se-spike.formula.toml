@@ -10,7 +10,7 @@ required = true
 
 [vars.minutes]
 description = "The time limit in minutes, unless the spike has its own estimate"
-default = "30"
+default = "60"
 
 [[steps]]
 id = "scope"

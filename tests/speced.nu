@@ -120,12 +120,14 @@ def tests [] {
         # speced-v35
         v35_build_gates_the_task_until_proven: {||
             let f = (formula se-build)
-            check ("approve" in (needs $f claim)) "claim does not wait for approve"
-            check ("claim" in (needs $f build)) "build does not wait for claim"
+            check ("approve" in (needs $f build)) "build does not wait for approve"
             check ("build" in (needs $f prove)) "prove does not wait for build"
-            check ("prove" in (needs $f commit)) "commit does not wait for prove"
-            check ("commit" in (needs $f close)) "close does not wait for commit"
-            has (step $f claim).description 'bd gate create --blocks {{task}}' "claim"
+            check ("prove" in (needs $f close)) "close does not wait for prove"
+            let build = (step $f build).description
+            has $build 'bd gate create --blocks {{task}}' "build"
+            let claim = ($build | str index-of 'bd update {{task}} --claim')
+            let gate = ($build | str index-of 'bd gate create')
+            check ($claim >= 0 and $claim < $gate) "build makes the gate before the claim"
             let close = (step $f close).description
             has $close 'bd gate resolve <gate> --reason "<tests>, <commit>"' "close"
             has $close 'only if you saw every named' "close"

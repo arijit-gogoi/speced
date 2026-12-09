@@ -1,6 +1,6 @@
 formula = "se-build"
-description = "Build one task: plan, approval, tests, code, proof, commit."
-version = 1
+description = "Build one task: plan, approval, tests and code, proof, commit."
+version = 2
 type = "workflow"
 phase = "vapor"
 
@@ -9,10 +9,10 @@ description = "The ID of the task to build. bd ready --exclude-type epic lists t
 required = true
 
 [[steps]]
-id = "load"
-title = "Read {{task}} and what it must obey"
+id = "plan"
+title = "Read and plan {{task}}"
 description = '''
-Run these commands:
+Read the task, what it must obey, and the code it touches:
 
 ```
 bd show {{task}} --json
@@ -37,28 +37,20 @@ Stop and tell the user in any of these cases:
 
 Offer `se-review` first if a mistake would cost a lot, such as in shared
 code, sign-in, stored data, money or a public interface.
-'''
 
-[[steps]]
-id = "plan"
-title = "Plan {{task}}"
-needs = ["load"]
-description = '''
-Read the code that the task touches. Then write a plan with:
+Then write a plan for this task only. The user approves it, so it must
+show what they need to judge it. Its length fits the change: a few lines
+for a small change that is easy to undo. It names:
 
-1. Each invariant that applies, and how the plan keeps it.
-2. Each interface that the plan touches, and whether its shape stays the
-   same.
-3. The files to create or edit.
-4. For each invariant, the exact name of the test that proves it. Use the
-   tests in its acceptance criteria. If it names none, choose a name and
-   have `se-spec` add it. If no invariant applies, name the tests for the
-   acceptance criteria of the task.
-5. The command that runs these tests, and the command that runs the full
-   suite.
+- How the plan keeps each invariant that applies, and whether the shape
+  of each interface it touches stays the same.
+- The files to create or edit.
+- The exact name of the test that proves each invariant, because the
+  proof gate lists them. Use the tests in its acceptance criteria. If it
+  names none, choose a name and have `se-spec` add it. If no invariant
+  applies, name the tests for the acceptance criteria of the task.
 
-Plan only this task. For a small change that is easy to undo, a few lines
-are enough. If the plan needs a change to the spec, run `se-spec` first.
+If the plan needs a change to the spec, run `se-spec` first.
 '''
 
 [[steps]]
@@ -76,27 +68,24 @@ this step with their words as the reason.
 '''
 
 [[steps]]
-id = "claim"
-title = "Claim {{task}} and add the proof gate"
+id = "build"
+title = "Write the tests and the code for {{task}}"
 needs = ["approve"]
 description = '''
-1. Claim the task: `bd update {{task}} --claim`
-2. Add a gate that keeps it from being closed:
-   `bd gate create --blocks {{task}} --title "Proof: {{task}}" --reason "<tests>"`
+Claim the task first. Then add the gate that keeps it from being closed
+before it is proven. A gate made before the claim would hide the task
+from `bd ready`.
+
+1. `bd update {{task}} --claim`
+2. `bd gate create --blocks {{task}} --title "Proof: {{task}}" --reason "<tests>"`
 
 Name every test from the plan in the reason. Keep the ID of the gate that
 the second command prints. `bd show {{task}}` shows it again.
-'''
 
-[[steps]]
-id = "build"
-title = "Write the tests and the code for {{task}}"
-needs = ["claim"]
-description = '''
-Write the tests from the plan first. Put the ID of the invariant in the
-name of the test or in a comment beside it. Run them and see them fail for
-the right reason. A test for behavior that exists already may pass at
-once. Say so in a note.
+Write the tests from the plan before the code, so that you see each one
+fail for the right reason. Put the ID of the invariant in the name of the
+test or in a comment beside it. A test for behavior that exists already
+may pass at once. Say so in a note.
 
 Then write the code until the tests pass. Stay within the plan. Record
 other work that you find as a new task.
@@ -132,23 +121,15 @@ again.
 '''
 
 [[steps]]
-id = "commit"
-title = "Commit {{task}}"
+id = "close"
+title = "Commit, resolve the proof gate and close {{task}}"
 needs = ["prove"]
 description = '''
 Make one commit for this task. Its message says what changed and names the
 task and its invariants. Follow the project's own rules about commits, and
-ask first if it has none.
+ask first if it has none. If the user does not want a commit, use
+"not committed" in place of the commit below.
 
-If the user does not want a commit, use "not committed" in place of the
-commit in the next step.
-'''
-
-[[steps]]
-id = "close"
-title = "Resolve the proof gate and close {{task}}"
-needs = ["commit"]
-description = '''
 Resolve only the gate "Proof: {{task}}", and only if you saw every named
 test pass in this run:
 

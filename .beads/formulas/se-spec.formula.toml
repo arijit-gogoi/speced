@@ -1,6 +1,6 @@
 formula = "se-spec"
 description = "Sharpen an idea, then create the spec of a project or change named items in it."
-version = 1
+version = 2
 type = "workflow"
 phase = "vapor"
 
@@ -171,11 +171,11 @@ to them again.
 
 [[steps]]
 id = "relink"
-title = "Move links away from replaced and dropped items"
+title = "Move links away from old items, and report"
 needs = ["write"]
 description = '''
-If nothing was replaced or dropped, close this step with the reason
-"nothing replaced".
+If nothing was replaced or dropped, skip the list below, and close this
+step with the reason "nothing replaced" after the report at the end.
 
 Otherwise do this for each old item:
 
@@ -189,19 +189,8 @@ Otherwise do this for each old item:
 
 Leave closed work linked to the old item, because that is what it was
 built against.
-'''
 
-[[steps]]
-id = "confirm"
-title = "Read the result back"
-needs = ["relink"]
-description = '''
-Read each new or changed item with `bd show <id> --json`, and compare its
-text, acceptance criteria, status and links with the draft. Run
-`bd ready --exclude-type epic` and check that it lists only tasks, bugs
-and spikes.
-
-Tell the user which items changed and what is ready. Suggest `se-review`
-if a mistake would cost a lot, and `se-build` otherwise. Do not start
-building unless the user asked for it.
+Then tell the user which items changed and what is ready. Suggest
+`se-review` if a mistake would cost a lot, and `se-build` otherwise. Do
+not start building unless the user asked for it.
 '''
