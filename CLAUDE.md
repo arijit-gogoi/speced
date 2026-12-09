@@ -17,7 +17,7 @@ plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/`, tw
 - Write spec text in plain English, without cavekit's symbols.
 - Try every `bd` command in a scratch repo before a formula or `PRIME.md` relies on it.
 - Agents may commit and push finished work in this repo. Push code with `git push` and Beads data with
-  `bd dolt push`. The remote is a private GitHub repo.
+  `bd dolt push`. The remote is a public GitHub repo, so both are published.
 - Before `bd dolt push`, put `C:\Users\hp\scoop\apps\git\current\ucrt64\bin` first on PATH. Dolt starts git
   detached, and the scoop shim for git then opens a console window for each git call.
 - `docs/spc.md` describes `spc`, an earlier plan for a Rust tool. Its code is in git history before
