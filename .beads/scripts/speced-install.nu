@@ -156,7 +156,9 @@ def add-pre-push [project: path] {
     mkdir ($file | path dirname)
     $head + $PRE_PUSH | save --force --raw $file
     if $nu.os-info.name != "windows" { ^chmod +x $file }
-    [($file | path relative-to $project | str replace --all '\' '/')]
+    # The hooks folder may be outside the project. Then print the full path.
+    let name = (try { $file | path relative-to $project } catch { $file })
+    [($name | str replace --all '\' '/')]
 }
 
 # Add the two hooks for Claude Code, and keep the entries that are there.

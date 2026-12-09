@@ -417,6 +417,24 @@ def tests [] {
                 check ((snapshot $proj) == $before) "--check changed a file or a setting"
             }
         }
+
+        # speced-v49
+        v49_install_with_hooks_outside_the_project: {||
+            with-source {|src, proj|
+                let hooks = ($proj | path dirname | path join hooks)
+                mkdir $hooks
+                git-ok $proj init -q
+                # bd init sets core.hooksPath itself, so change it afterwards.
+                bd-ok init --prefix sx --skip-agents --non-interactive --quiet
+                git-ok $proj config core.hooksPath $hooks
+                let r = (install $proj $src)
+                check ($r.exit_code == 0) $"install exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+                has (open --raw ($hooks | path join pre-push)) "speced-lint.nu --tests" "pre-push"
+                has $r.stdout "pre-push" "install"
+                let stamp = (open --raw ($proj | path join .beads/speced-version) | str trim)
+                check ($stamp == (git-ok $src rev-parse HEAD)) $"the stamp is ($stamp)"
+            }
+        }
     }
 }
 
