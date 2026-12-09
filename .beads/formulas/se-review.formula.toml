@@ -1,4 +1,4 @@
-formula = "ck-review"
+formula = "se-review"
 description = "Try to refute a plan before it is built. Ends in GO or NO-GO."
 version = 1
 type = "workflow"
@@ -112,7 +112,7 @@ description = '''
 Tell the user the verdict first. Then list every BLOCK, HARDEN and NOTE
 with its evidence, and name the tasks that now have a gate.
 
-Offer to run `ck-spec` with the drafted invariants and the changes that
-solve each BLOCK. After a NO-GO, run `ck-review` again when those changes
+Offer to run `se-spec` with the drafted invariants and the changes that
+solve each BLOCK. After a NO-GO, run `se-review` again when those changes
 are made.
 '''

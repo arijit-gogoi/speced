@@ -1,4 +1,4 @@
-formula = "ck-grill"
+formula = "se-grill"
 description = "Turn a vague idea into a goal, constraints and open questions, one question at a time."
 version = 1
 type = "workflow"
@@ -15,7 +15,7 @@ description = '''
 Idea: {{idea}}
 
 Skip this formula for a small, clear change. Close the steps and go on
-with `ck-spec` or `ck-build`.
+with `se-spec` or `se-build`.
 
 Read the goal and the constraints that exist, and the code that the idea
 touches. Never ask what you can find there.
@@ -59,7 +59,7 @@ Stop as soon as all of these hold:
 
 [[steps]]
 id = "hand-over"
-title = "Hand the answers to ck-spec"
+title = "Hand the answers to se-spec"
 needs = ["ask"]
 description = '''
 Write a short summary with the goal, the constraints, the interfaces, the
@@ -69,10 +69,10 @@ spikes. Use the answers of the user and add nothing.
 This formula writes nothing to Beads.
 
 If the text of an item depends on the answer to an open question, run
-`ck-spike` for that question first. Otherwise the user approves text that
+`se-spike` for that question first. Otherwise the user approves text that
 has to change.
 
-Then start `ck-spec` with this summary as its request, and with
+Then start `se-spec` with this summary as its request, and with
 `mode=new` if the project has no goal yet. Its approval step shows the
-user the exact text. Suggest `ck-spike` for each question that is left.
+user the exact text. Suggest `se-spike` for each question that is left.
 '''

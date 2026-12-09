@@ -1,4 +1,4 @@
-formula = "ck-spike"
+formula = "se-spike"
 description = "Answer one question within a time limit, and record the answer as findings with sources."
 version = 1
 type = "workflow"
@@ -81,7 +81,7 @@ and end its text with the source:
 
 This formula writes only its spike, spike files, new findings, and links
 to them. If an answer changes a goal, constraint, interface or
-invariant, hand that to `ck-spec`.
+invariant, hand that to `se-spec`.
 '''
 
 [[steps]]

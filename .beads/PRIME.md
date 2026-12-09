@@ -72,14 +72,14 @@ bd supersede <old> --with <new>               # then move the links, see below
 
 | The user wants to | Formula | It may change |
 |---|---|---|
-| sharpen a vague idea | `ck-grill` | nothing; it hands its answers to `ck-spec` |
-| write or change the spec | `ck-spec` | every kind |
-| answer a question with facts | `ck-spike` | its spike, `<idea>-spike` files, new findings, and links to them |
-| test a plan before risky work | `ck-review` | gates; it hands new invariants to `ck-spec` |
-| build a task | `ck-build` | the status of tasks, gates, code |
-| compare the spec with the code | `ck-check` | nothing |
-| record a bug or a failed test | `ck-backprop` | bugs, new invariants, the tests an invariant names, code |
-| improve the design of a module | `ck-deepen` | nothing; `ck-spec` and `ck-build` make the changes |
+| sharpen a vague idea | `se-grill` | nothing; it hands its answers to `se-spec` |
+| write or change the spec | `se-spec` | every kind |
+| answer a question with facts | `se-spike` | its spike, `<idea>-spike` files, new findings, and links to them |
+| test a plan before risky work | `se-review` | gates; it hands new invariants to `se-spec` |
+| build a task | `se-build` | the status of tasks, gates, code |
+| compare the spec with the code | `se-check` | nothing |
+| record a bug or a failed test | `se-backprop` | bugs, new invariants, the tests an invariant names, code |
+| improve the design of a module | `se-deepen` | nothing; `se-spec` and `se-build` make the changes |
 
 ```
 bd formula show <formula>                      # its variables
@@ -89,7 +89,7 @@ bd close <step>                                # finish a step
 bd mol burn <run> --force                      # remove the run when it is finished
 ```
 
-- Fit the process to the change. A small fix needs only `ck-build`. Use the others when the idea is
+- Fit the process to the change. A small fix needs only `se-build`. Use the others when the idea is
   vague or a mistake would cost a lot.
 - Show the user every change to a goal, constraint, interface or existing invariant before you write it.
 - Do the steps in order, and follow the text of each step. To skip one, close it with a reason.
@@ -97,7 +97,7 @@ bd mol burn <run> --force                      # remove the run when it is finis
 - `bd mol wisp list` shows runs that an earlier session left open.
 - An approval step belongs to the user. Close it only after they said yes to what it asks. Use
   `bd close` and never `bd gate resolve`, which ignores the order of the steps.
-- A proof gate belongs to `ck-build`. Resolve it only after you saw every named test run and pass, and
+- A proof gate belongs to `se-build`. Resolve it only after you saw every named test run and pass, and
   name the tests and the commit in `--reason`. When you give a task back, the reason says "not proven".
 
 ## Writing

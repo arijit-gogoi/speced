@@ -1,4 +1,4 @@
-formula = "ck-deepen"
+formula = "se-deepen"
 description = "Give one module a smaller interface that hides more, without changing behavior."
 version = 1
 type = "workflow"
@@ -50,7 +50,7 @@ title = "Design the deeper module"
 needs = ["choose"]
 description = '''
 Look for a better shape in the good modules of this project first. If you
-need facts from outside, run `ck-spike`.
+need facts from outside, run `se-spike`.
 
 These usually help:
 
@@ -65,10 +65,10 @@ smaller than the old one. Write down both.
 
 [[steps]]
 id = "spec"
-title = "Hand the design to ck-spec"
+title = "Hand the design to se-spec"
 needs = ["design"]
 description = '''
-Run `ck-spec` with:
+Run `se-spec` with:
 
 - the interface, if the outside world uses this module
 - an invariant, with its test, that keeps the module deep
@@ -80,10 +80,10 @@ If the user says no, stop here.
 
 [[steps]]
 id = "build"
-title = "Build it with ck-build"
+title = "Build it with se-build"
 needs = ["spec"]
 description = '''
-Run `ck-build` for that task. Two more rules apply:
+Run `se-build` for that task. Two more rules apply:
 
 - Behavior stays the same. If it has to change, stop. That is a feature,
   and needs its own task.

@@ -1,6 +1,8 @@
 # Where cavekit went
 
 This table gives every part of cavekit 4.1.0 its place in speced. "PRIME" is `.beads/PRIME.md`.
+The formulas start with `se-`, for "spec editor". They began as copies of cavekit's skills and no
+longer follow them.
 
 ## Sections of `SPEC.md`
 
@@ -22,14 +24,14 @@ This table gives every part of cavekit 4.1.0 its place in speced. "PRIME" is `.b
 
 | Cavekit | speced |
 |---|---|
-| `grill` | `ck-grill` |
-| `spec` (new, from code, amend) | `ck-spec` |
-| `spec` with `bug:`, and `backprop` | `ck-backprop` |
-| `research` | `ck-spike` |
-| `review` | `ck-review` |
-| `build` | `ck-build` |
-| `check` | `ck-check` |
-| `deepen` | `ck-deepen` |
+| `grill` | `se-grill` |
+| `spec` (new, from code, amend) | `se-spec` |
+| `spec` with `bug:`, and `backprop` | `se-backprop` |
+| `research` | `se-spike` |
+| `review` | `se-review` |
+| `build` | `se-build` |
+| `check` | `se-check` |
+| `deepen` | `se-deepen` |
 | `caveman` | "Writing" in PRIME. The symbols and clipped grammar are dropped on purpose. |
 | `/ck:` commands | "Which formula to run" in PRIME |
 
@@ -44,22 +46,22 @@ This table gives every part of cavekit 4.1.0 its place in speced. "PRIME" is `.b
 | Numbers are never reused | "Add and change items" in PRIME |
 | Escaped pipes in table cells | Not needed |
 | Each command writes only its own sections | "Which formula to run" in PRIME |
-| `spec` is the only general editor | `ck-spec` |
-| Show a diff and write after the user agrees | PRIME, and a gate in `ck-spec` |
+| `spec` is the only general editor | `se-spec` |
+| Show a diff and write after the user agrees | PRIME, and a gate in `se-spec` |
 | Remove the oldest bugs when the file is over 500 lines | Not needed, because nobody loads the whole spec |
 | Fit the process to the change | "Which formula to run" in PRIME |
-| The user approves the plan | Human gate in `ck-build` |
-| A named test for each invariant, which fails first | `ck-build`, and the acceptance criteria of the invariant |
-| A task is done only when its tests pass | Proof gate in `ck-build` |
-| The full test suite passes at the end | The step `prove` of `ck-build` |
-| `build --next`, `build --all` | `bd ready --exclude-type epic` gives the order. Each task gets its own run of `ck-build`. |
-| A failed test goes to `backprop`, never a blind retry | `ck-build` hands over to `ck-backprop` |
-| Every bug is recorded, with an invariant if possible | `ck-backprop` |
-| Every finding has a source, or is marked | PRIME and `ck-spike` |
-| `research` hands its rows to `spec` | Changed: `ck-spike` writes its own findings, because a new finding changes no existing rule. Anything else goes to `ck-spec`. |
-| Review findings need evidence and end in GO or NO-GO | `ck-review`, with a gate on each affected task |
-| `check` writes nothing | `ck-check` |
-| One commit per task, which names the task and its invariants | `ck-build` |
-| One commit for a bug, its invariant, the test and the fix | `ck-backprop`. The spec part is in Beads, so the commit names the items. |
-| No sub-agents, except to gather sources for research | The formulas run in the main session. `ck-spike` keeps the exception. |
+| The user approves the plan | Human gate in `se-build` |
+| A named test for each invariant, which fails first | `se-build`, and the acceptance criteria of the invariant |
+| A task is done only when its tests pass | Proof gate in `se-build` |
+| The full test suite passes at the end | The step `prove` of `se-build` |
+| `build --next`, `build --all` | `bd ready --exclude-type epic` gives the order. Each task gets its own run of `se-build`. |
+| A failed test goes to `backprop`, never a blind retry | `se-build` hands over to `se-backprop` |
+| Every bug is recorded, with an invariant if possible | `se-backprop` |
+| Every finding has a source, or is marked | PRIME and `se-spike` |
+| `research` hands its rows to `spec` | Changed: `se-spike` writes its own findings, because a new finding changes no existing rule. Anything else goes to `se-spec`. |
+| Review findings need evidence and end in GO or NO-GO | `se-review`, with a gate on each affected task |
+| `check` writes nothing | `se-check` |
+| One commit per task, which names the task and its invariants | `se-build` |
+| One commit for a bug, its invariant, the test and the fix | `se-backprop`. The spec part is in Beads, so the commit names the items. |
+| No sub-agents, except to gather sources for research | The formulas run in the main session. `se-spike` keeps the exception. |
 | No dashboards or extra programs | speced adds no program. `bd list` shows the state. |

@@ -1,4 +1,4 @@
-formula = "ck-build"
+formula = "se-build"
 description = "Build one task: plan, approval, tests, code, proof, commit."
 version = 1
 type = "workflow"
@@ -31,11 +31,11 @@ Stop and tell the user in any of these cases:
 - The task is closed, or someone else has claimed it.
 - An open task, spike or gate blocks it. Claiming would still work, so
   check this yourself. A gate whose title starts with "Review:" belongs to
-  `ck-review`. Never resolve it here.
-- The task cites a closed invariant, interface or finding. `ck-spec` has
+  `se-review`. Never resolve it here.
+- The task cites a closed invariant, interface or finding. `se-spec` has
   to fix that first.
 
-Offer `ck-review` first if a mistake would cost a lot, such as in shared
+Offer `se-review` first if a mistake would cost a lot, such as in shared
 code, sign-in, stored data, money or a public interface.
 '''
 
@@ -52,13 +52,13 @@ Read the code that the task touches. Then write a plan with:
 3. The files to create or edit.
 4. For each invariant, the exact name of the test that proves it. Use the
    tests in its acceptance criteria. If it names none, choose a name and
-   have `ck-spec` add it. If no invariant applies, name the tests for the
+   have `se-spec` add it. If no invariant applies, name the tests for the
    acceptance criteria of the task.
 5. The command that runs these tests, and the command that runs the full
    suite.
 
 Plan only this task. For a small change that is easy to undo, a few lines
-are enough. If the plan needs a change to the spec, run `ck-spec` first.
+are enough. If the plan needs a change to the spec, run `se-spec` first.
 '''
 
 [[steps]]
@@ -102,7 +102,7 @@ Then write the code until the tests pass. Stay within the plan. Record
 other work that you find as a new task.
 
 In the spec, change only tasks and gates. Everything else goes through
-`ck-spec`, `ck-backprop` or `ck-spike`.
+`se-spec`, `se-backprop` or `se-spike`.
 
 If the spec of this task changes during the build:
 
@@ -125,7 +125,7 @@ If something fails, read the output and decide which it is. Never just try
 again.
 
 - A mistake in the code you just wrote: fix it and run everything again.
-- The spec is wrong, or it does not cover this case: run `ck-backprop`
+- The spec is wrong, or it does not cover this case: run `se-backprop`
   with `--var task={{task}}`. Then read the task again, because it may
   cite a new invariant, and prove that one too.
 '''
@@ -159,7 +159,7 @@ bd close {{task}} --reason "<what was built>"
 If `bd close` refuses, read why. Never use `--force`.
 
 Tell the user what was built, which tests prove it, and what is ready
-next. Suggest `ck-check` after the last task of an epic.
+next. Suggest `se-check` after the last task of an epic.
 
 To give up on the task after claiming it, run
 `bd gate resolve <gate> --reason "not proven: <why>"`, then

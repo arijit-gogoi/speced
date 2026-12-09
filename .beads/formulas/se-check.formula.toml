@@ -1,4 +1,4 @@
-formula = "ck-check"
+formula = "se-check"
 description = "Report where the code and the spec differ, and where the spec is badly linked. Changes nothing."
 version = 1
 type = "workflow"
@@ -95,13 +95,13 @@ holds, and give no score.
 
 Add one hint for each kind of result that you found, but do not act on it:
 
-- VIOLATED or DIFFERS: `ck-backprop`, or `ck-spec` if the spec is what is
+- VIOLATED or DIFFERS: `se-backprop`, or `se-spec` if the spec is what is
   wrong.
-- MISSING: `ck-build` if a task for it exists, otherwise `ck-spec`.
+- MISSING: `se-build` if a task for it exists, otherwise `se-spec`.
 - STALE: reopen the task with `bd reopen`.
-- EXTRA: `ck-spec` to describe it, or remove the code.
+- EXTRA: `se-spec` to describe it, or remove the code.
 - NOT PROVEN: a task that adds the test.
-- Structure: `ck-spec`.
+- Structure: `se-spec`.
 
 Delete the temporary file.
 '''
