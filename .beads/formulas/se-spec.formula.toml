@@ -130,9 +130,21 @@ Show the user the draft. For an existing item, show the old and the new
 text. For a replaced or dropped item, also list the open work that cites
 it.
 
-Ask whether to write it, and wait. If the user wants changes, change the
-draft and show it again. After they say yes, close this step with
-`bd close <step> --reason "<what they approved>"`.
+Only three changes wait for the user: a change to a goal or a constraint,
+a change to the text of an existing invariant, and a dropped interface.
+If the draft has none of them, close this step with
+`bd close <step> --reason "no change needs approval"`. New, changed,
+merged and deepened interfaces do not wait.
+
+For a dropped interface, first open the graph of what links to it:
+
+```
+nu .beads/scripts/speced-view.nu --graph <id> --open
+```
+
+Ask whether to write the changes that wait, and wait. If the user wants
+changes, change the draft and show it again. After they say yes, close
+this step with `bd close <step> --reason "<what they approved>"`.
 '''
 
 [[steps]]

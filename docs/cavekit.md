@@ -47,7 +47,7 @@ longer follow them.
 | Escaped pipes in table cells | Not needed |
 | Each command writes only its own sections | "Which formula to run" in PRIME |
 | `spec` is the only general editor | `se-spec` |
-| Show a diff and write after the user agrees | PRIME, and a gate in `se-spec`. Changed: `se-review` writes new invariants and bugs without asking. A change to an existing rule still goes through `se-spec`. |
+| Show a diff and write after the user agrees | PRIME, and a gate in `se-spec`. Changed: only a change to a goal or constraint, a change to the text of an existing invariant, and a removed interface wait for the user. Agents add, change, merge and deepen interfaces, and write new invariants and bugs, without asking. Before a removal, `speced-view --graph` draws what links to the interface. |
 | Remove the oldest bugs when the file is over 500 lines | Not needed, because nobody loads the whole spec |
 | Fit the process to the change | "Which formula to run" in PRIME |
 | The user approves the plan | Human gate in `se-build` |

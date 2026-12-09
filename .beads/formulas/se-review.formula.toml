@@ -188,7 +188,7 @@ Do not add a layer for code that is used once. The new interface must be
 smaller than the old one. Write down both. The change is a HARDEN: an
 invariant that keeps the module deep, and a task for the change. If a
 pinned interface describes the module, the new interface goes to
-`se-spec` first, and the user approves it there.
+`se-spec` first. It waits for the user only if an interface is dropped.
 '''
 
 [[steps]]

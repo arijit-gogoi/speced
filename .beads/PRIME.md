@@ -102,9 +102,11 @@ bd mol burn <run> --force                      # remove the run when it is finis
 
 - Fit the process to the change. A small fix needs only `se-build`. Use the others when the idea is
   vague or a mistake would cost a lot.
-- Show the user every change to a goal, constraint or interface, and to the text of an existing
-  invariant, before you write it. `se-review` writes new invariants, and adds tests to existing
-  ones, without asking.
+- Only three changes wait for the user: a change to a goal or a constraint, a change to the text of
+  an existing invariant, and the removal of an interface. Show each one before you write it, and
+  wait. Everything else is written without asking: new invariants, tests added to existing ones,
+  tasks, bugs, and new, changed, merged or deepened interfaces. An interface is removed when it is
+  closed and nothing replaces it. Before you ask, open the graph of what links to it, see Scripts.
 - Do the steps in order, and follow the text of each step. To skip one, close it with a reason.
   When a step tells you to stop, burn the run.
 - `bd mol wisp list` shows runs that an earlier session left open.
@@ -119,6 +121,7 @@ bd mol burn <run> --force                      # remove the run when it is finis
 nu .beads/scripts/speced-lint.nu           # check the rules of the spec
 nu .beads/scripts/speced-lint.nu --tests   # also check that the named tests exist and pass
 nu .beads/scripts/speced-view.nu           # print the whole spec as one Markdown document
+nu .beads/scripts/speced-view.nu --graph <id> --open   # draw what links to an item as SVG
 ```
 
 - `speced-lint` reports links between the wrong kinds, spec items that are not pinned, IDs whose
@@ -132,6 +135,9 @@ nu .beads/scripts/speced-view.nu           # print the whole spec as one Markdow
 - If the project has the hooks from speced's `docs/setup.md`, they run `speced-lint` after `bd`
   changes the spec, and `--tests` before `git push`. Otherwise run it yourself after you change the
   spec and before you push.
+- `--graph <id>` draws the item, the items that link to it with the type of each link, and what
+  else those items link to. Closed items are dashed. `--open` saves it in the temp folder and opens
+  it. Without `--open`, it prints the SVG. It needs no other program.
 - Read the output of `speced-view`, but never commit it. Beads stays the only source.
 
 ## Writing
