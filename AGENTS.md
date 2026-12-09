@@ -108,14 +108,16 @@ speced maps every part of cavekit into Beads, so that a project needs no `SPEC.m
 plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/` and a few Beads settings.
 `docs/cavekit.md` lists where each part of cavekit went.
 
-- Until `speced-e4z.9` is closed, the spec of this repo is still `SPEC.md`. Read it before any work.
-  Its section T stays empty, because tasks live only in Beads.
+- The spec of this repo lives in Beads. Read the goal with `bd list --type goal --status pinned`, and
+  what a task must obey with `bd show <task> --json`.
 - `bd formula list` shows the formulas. `speced-e4z.8` tries them together on a real change.
   In a formula, keep lines under 75 characters and code blocks under 55, because `bd show` wraps them.
 - Write spec text in plain English, without cavekit's symbols.
 - Try every `bd` command in a scratch repo before a formula or `PRIME.md` relies on it.
 - Agents may commit and push finished work in this repo. Push code with `git push` and Beads data with
   `bd dolt push`. The remote is a private GitHub repo.
+- Before `bd dolt push`, put `C:\Users\hp\scoop\apps\git\current\ucrt64\bin` first on PATH. Dolt starts git
+  detached, and the scoop shim for git then opens a console window for each git call.
 - The Rust code belongs to `spc`, an earlier plan described in `docs/spc.md`. Do not extend it.
   `speced-e4z.11` removes it.
 

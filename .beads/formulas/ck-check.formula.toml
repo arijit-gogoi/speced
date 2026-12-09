@@ -31,8 +31,11 @@ list:
    - bug `validates` invariant
    - task or epic `tracks` interface or finding
    - finding `discovered-from` spike
-   - task, bug, spike or epic `blocks` on task, bug, spike, epic or gate
-   - task, bug or spike `parent-child` to epic
+   - task, bug, spike or decision `discovered-from` task, bug, spike,
+     decision or epic
+   - task, bug, spike, decision or epic `blocks` on task, bug, spike,
+     decision, epic or gate
+   - task, bug, spike or decision `parent-child` to epic
    - an item `supersedes` another of the same kind
 2. Items that are not closed and cite a closed invariant, interface or
    finding. A `supersedes` link does not count.

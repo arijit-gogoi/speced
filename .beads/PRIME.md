@@ -28,6 +28,7 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
 | `task` | t | One piece of work | open, closed |
 | `bug` | b | What went wrong and its cause | open, closed |
 | `spike` | s | A question to answer within a time limit | open, closed |
+| `decision` | d | A question that the user answers | open, closed |
 
 - An invariant names its tests in `--acceptance`.
 - A finding gives its source in the description. Mark a claim without one as "not verified".
@@ -41,8 +42,9 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
 | A task or epic uses an interface or finding | `bd dep add <task> <interface> -t tracks` |
 | An invariant catches a bug | `bd dep add <bug> <invariant> -t validates` |
 | A finding answers a spike | `bd dep add <finding> <spike> -t discovered-from` |
-| A task waits for a task or spike | `bd dep add <task> <blocker>` |
-| A task, bug or spike belongs to an epic | `bd dep add <task> <epic> -t parent-child` |
+| Work was found during other work | `bd dep add <new> <work> -t discovered-from` |
+| A task waits for a task, spike or decision | `bd dep add <task> <blocker>` |
+| A task, bug, spike or decision belongs to an epic | `bd dep add <task> <epic> -t parent-child` |
 
 Beads does not check which kinds a link joins, so use only these. `--spec-id docs/auth.md#expiry`
 points to background reading. It never replaces a link: what a task must obey is an item.
