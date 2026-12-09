@@ -1,0 +1,254 @@
+# Tests of speced. Each test proves one invariant of the spec.
+#
+#   nu tests/speced.nu            run every test
+#   nu tests/speced.nu <name>     run one test
+#
+# Tests that need Beads make a scratch repo in the temp folder and remove it
+# afterwards. Each one takes about 20 seconds, most of it for `bd init`.
+
+const ROOT = path self ../
+const LINT = path self ../.beads/scripts/speced-lint.nu
+const FORMULAS = path self ../.beads/formulas
+
+def check [ok: bool, text: string] {
+    if not $ok { error make {msg: $text} }
+}
+
+def has [text: string, part: string, where: string] {
+    check ($text | str contains $part) $"($where) does not contain: ($part)"
+}
+
+# Run bd and fail on a nonzero exit code.
+def --wrapped bd-ok [...args: string] {
+    let r = (^bd ...$args | complete)
+    check ($r.exit_code == 0) $"bd ($args | str join ' ') failed: ($r.stdout)($r.stderr)"
+    $r.stdout
+}
+
+# Run a closure inside a new scratch repo with Beads and the speced kinds.
+def scratch [body: closure] {
+    let dir = ($env.TEMP? | default ($env.TMPDIR? | default "/tmp")
+        | path join $"speced-test-(random chars --length 8)")
+    mkdir $dir
+    let result = (try {
+        cd $dir
+        ^git init -q
+        bd-ok init --prefix sx --non-interactive --quiet
+        bd-ok config set types.custom "goal,constraint,interface,finding,invariant"
+        do $body
+        null
+    } catch {|e| $e.msg })
+    cd $ROOT
+    # Dolt may hold a file for a moment after bd exits, so try a few times.
+    for _ in 1..10 {
+        if not ($dir | path exists) { break }
+        try { rm -rf $dir }
+        if ($dir | path exists) { sleep 500ms }
+    }
+    if $result != null { error make {msg: $result} }
+}
+
+def formula [name: string] {
+    open --raw ($FORMULAS | path join $"($name).formula.toml") | from toml
+}
+
+def step [f, id: string] {
+    let s = ($f.steps | where id == $id)
+    check (not ($s | is-empty)) $"no step ($id)"
+    $s | first
+}
+
+def needs [f, id: string] {
+    step $f $id | get -o needs | default []
+}
+
+def tests [] {
+    {
+        # speced-v32
+        v32_cavekit_has_every_part: {||
+            let text = (open --raw ($ROOT | path join docs/cavekit.md))
+            let rows = ($text | lines | where { $in starts-with "| " })
+            for s in [G C I R V T B] {
+                check ($rows | any { $in starts-with $"| §($s)" }) $"no row for §($s)"
+            }
+            for k in [spec build check deepen grill research review backprop caveman] {
+                check ($rows | any { $in =~ $"^\\| [^|]*`($k)`" }) $"no row for the skill ($k)"
+            }
+        }
+
+        # speced-v33
+        v33_slice_holds_what_task_cites: {||
+            scratch {||
+                bd-ok create Epic --id sx-e1 -t epic
+                bd-ok create "Task rule" --id sx-v1 -t invariant --status pinned -d "full text of the rule"
+                bd-ok create "Other rule" --id sx-v2 -t invariant --status pinned -d other
+                bd-ok create "Epic rule" --id sx-v3 -t invariant --status pinned -d epic
+                bd-ok create Surface --id sx-i1 -t interface --status pinned -d surface
+                bd-ok create Question --id sx-s1 -t spike
+                bd-ok dep add sx-e1 sx-v3 -t validates
+                bd-ok create Task --id sx-t1 -d task --deps "parent-child:sx-e1,validates:sx-v1,tracks:sx-i1"
+                bd-ok dep add sx-t1 sx-s1
+                let out = (bd-ok show sx-t1 --json)
+                let ids = ($out | from json | first | get dependencies | get id | sort)
+                check ($ids == [sx-e1 sx-i1 sx-s1 sx-v1]) $"slice holds ($ids)"
+                has $out "full text of the rule" "the slice"
+                check (not ($out | str contains sx-v2)) "the slice holds an item that the task does not cite"
+                check (not ($out | str contains sx-v3)) "the slice holds what the epic cites"
+            }
+        }
+
+        # speced-v34
+        v34_pinned_kinds_not_ready: {||
+            scratch {||
+                for k in [goal constraint interface finding invariant] {
+                    bd-ok create $"A ($k)" -t $k --status pinned -d $k
+                }
+                bd-ok create Task --id sx-t1 -d task
+                let ready = (bd-ok ready --json | from json)
+                check ("sx-t1" in ($ready | get id)) "the open task is not ready"
+                let kinds = ($ready | get issue_type)
+                for k in [goal constraint interface finding invariant] {
+                    check ($k not-in $kinds) $"a ($k) is in bd ready"
+                }
+            }
+        }
+
+        # speced-v35
+        v35_build_gates_the_task_until_proven: {||
+            let f = (formula se-build)
+            check ("approve" in (needs $f claim)) "claim does not wait for approve"
+            check ("claim" in (needs $f build)) "build does not wait for claim"
+            check ("build" in (needs $f prove)) "prove does not wait for build"
+            check ("prove" in (needs $f commit)) "commit does not wait for prove"
+            check ("commit" in (needs $f close)) "close does not wait for commit"
+            has (step $f claim).description 'bd gate create --blocks {{task}}' "claim"
+            let close = (step $f close).description
+            has $close 'bd gate resolve <gate> --reason "<tests>, <commit>"' "close"
+            has $close 'only if you saw every named' "close"
+            has $close '--reason "not proven: <why>"' "close"
+        }
+
+        # speced-v37
+        v37_lint_finds_work_citing_a_replaced_item: {||
+            scratch {||
+                bd-ok create Old --id sx-v1 -t invariant --status pinned -d old
+                bd-ok create New --id sx-v2 -t invariant --status pinned -d new
+                bd-ok create Task --id sx-t1 -d task --deps "validates:sx-v1"
+                bd-ok supersede sx-v1 --with sx-v2
+                let r = (^nu $LINT | complete)
+                check ($r.exit_code == 1) $"lint exits with ($r.exit_code)"
+                has $r.stdout "error sx-t1: cites the closed item sx-v1" "lint"
+                bd-ok dep remove sx-t1 sx-v1
+                bd-ok dep add sx-t1 sx-v2 -t validates
+                let r = (^nu $LINT | complete)
+                check ($r.exit_code == 0) $"lint exits with ($r.exit_code) after the move: ($r.stdout)"
+            }
+        }
+
+        # speced-v40
+        v40_build_writes_only_tasks_and_gates: {||
+            let f = (formula se-build)
+            has (step $f build).description "In the spec, change only tasks and gates." "build"
+            let text = ($f.steps | get description | str join "\n")
+            # Commands that write a spec item. Reading one is allowed.
+            for bad in ["bd supersede" "-t invariant" "-t interface" "-t goal"
+                        "-t constraint" "-t finding" "--acceptance" "bd dep remove"] {
+                check (not ($text | str contains $bad)) $"se-build contains: ($bad)"
+            }
+        }
+
+        # speced-v41
+        v41_used_id_is_refused: {||
+            scratch {||
+                bd-ok create Old --id sx-v1 -t invariant --status pinned -d old
+                bd-ok close sx-v1 --force --reason dropped
+                let r = (^bd create Again --id sx-v1 -t invariant --status pinned -d again | complete)
+                check ($r.exit_code != 0) "bd create took an ID that was used before"
+            }
+        }
+
+        # speced-v42
+        v42_lint_reports_errors_and_changes_nothing: {||
+            scratch {||
+                bd-ok create Open --id sx-i1 -t interface -d open
+                bd-ok create "Wrong letter" --id sx-i2 -t invariant --status pinned -d wrong
+                bd-ok create Surface --id sx-i3 -t interface --status pinned -d surface
+                bd-ok create Bug --id sx-b1 -t bug -d bug
+                bd-ok dep add sx-b1 sx-i3 -t tracks
+                bd-ok create Rule --id sx-v1 -t invariant --status pinned -d rule
+                bd-ok create Task --id sx-t1 -d task --deps "validates:sx-v1"
+                bd-ok close sx-v1 --force --reason dropped
+                bd-ok create Background --id sx-t2 -d task --spec-id docs/missing.md
+                bd-ok create Untested --id sx-v2 -t invariant --status pinned -d untested
+                bd-ok create Reviewed --id sx-v3 -t invariant --status pinned -d reviewed --acceptance "manual: se-review checks it"
+                mkdir .beads/formulas
+                [
+                    'formula = "sx"'
+                    '[vars.subject]'
+                    'enum = ["a", "b"]'
+                    '[[steps]]'
+                    'id = "one"'
+                    'title = "One"'
+                    'condition = "{{subject}} == nope"'
+                ] | str join "\n" | save .beads/formulas/sx.formula.toml
+                let before = (bd-ok --readonly export)
+                let r = (^nu $LINT | complete)
+                let after = (bd-ok --readonly export)
+                check ($r.exit_code == 1) $"lint exits with ($r.exit_code)"
+                for e in [
+                    "error sx-i1: interface has status open, not pinned"
+                    "error sx-i2: invariant needs an ID that ends in -v<number>"
+                    "error sx-b1: link not allowed: bug tracks interface sx-i3"
+                    "error sx-t1: cites the closed item sx-v1"
+                    "error sx-t2: spec_id names a missing file: docs/missing.md"
+                    "error sx.formula.toml: step one: nope is not a value of subject"
+                ] { has $r.stdout $e "lint" }
+                has $r.stdout "warning sx-v2: invariant names no test" "lint"
+                check (not ($r.stdout | str contains "sx-v3")) "lint warns about a manual invariant"
+                check ($before == $after) "lint changed the items"
+                let hook = ('{"tool_input":{"command":"bd create x"}}'
+                    | ^nu --stdin $LINT --hook | complete)
+                check ($hook.exit_code == 2) $"the hook exits with ($hook.exit_code)"
+                has $hook.stderr "error sx-i1" "the hook"
+                let other = ('{"tool_input":{"command":"ls"}}'
+                    | ^nu --stdin $LINT --hook | complete)
+                check ($other.exit_code == 0) "the hook does not ignore a command other than bd"
+            }
+        }
+
+        # speced-v43
+        v43_only_three_changes_wait: {||
+            let approve = (step (formula se-spec) approve).description
+            has $approve "Only three changes wait for the user: a change to a goal or a constraint," "se-spec approve"
+            has $approve "a change to the text of an existing invariant, and a dropped interface." "se-spec approve"
+            has $approve "merged and deepened interfaces do not wait." "se-spec approve"
+            has $approve "speced-view.nu --graph <id> --open" "se-spec approve"
+            let review = (open --raw ($FORMULAS | path join se-review.formula.toml))
+            has $review "It waits for the user only if an interface is dropped." "se-review"
+            let prime = (open --raw ($ROOT | path join .beads/PRIME.md))
+            has $prime "Only three changes wait for the user" "PRIME.md"
+        }
+    }
+}
+
+def main [name?: string] {
+    let all = (tests)
+    let names = if $name == null { $all | columns } else {
+        if $name not-in ($all | columns) {
+            print -e $"no test named ($name)"
+            exit 1
+        }
+        [$name]
+    }
+    let failed = ($names | each {|n|
+        let err = (try { do ($all | get $n); null } catch {|e| $e.msg })
+        if $err == null {
+            print $"ok   ($n)"
+            null
+        } else {
+            print $"FAIL ($n): ($err)"
+            $n
+        }
+    } | compact)
+    if not ($failed | is-empty) { exit 1 }
+}

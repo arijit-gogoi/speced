@@ -51,7 +51,7 @@ longer follow them.
 | Remove the oldest bugs when the file is over 500 lines | Not needed, because nobody loads the whole spec |
 | Fit the process to the change | "Which formula to run" in PRIME |
 | The user approves the plan | Human gate in `se-build` |
-| A named test for each invariant, which fails first | `se-build`, and the acceptance criteria of the invariant |
+| A named test for each invariant, which fails first | `se-build`, and the acceptance criteria of the invariant. Changed: an invariant that only judgment can check says `manual:` and who checks it. |
 | A task is done only when its tests pass | Proof gate in `se-build` |
 | The full test suite passes at the end | The step `prove` of `se-build` |
 | `build --next`, `build --all` | `bd ready --exclude-type epic` gives the order. Each task gets its own run of `se-build`. |

@@ -115,10 +115,17 @@ def check-closed-cites [items] {
     } | flatten
 }
 
+# Acceptance criteria that start with "manual:" say how a person or a
+# review checks the invariant, because no test can. They name no tests.
+def is-manual [text: string] {
+    ($text | str trim | str lowercase) starts-with "manual:"
+}
+
 # The tests that an invariant names in its acceptance criteria. A line
 # holds test names in backticks, or `path: test name` parts split by "; ",
 # or plain test names split by commas.
 def test-names [text: string] {
+    if (is-manual $text) { return [] }
     $text | lines | each {|line|
         let l = ($line | str trim | str replace --regex '^[-*]\s*' '')
         let ticks = ($l | parse --regex '`([A-Za-z0-9_:./\-]+)`' | get capture0)
@@ -149,6 +156,8 @@ def check-invariants [items] {
         let acc = ($it | get -o acceptance_criteria | default "")
         if ($acc | str trim) == "" {
             problem warning $it.id "invariant names no test in --acceptance"
+        } else if (is-manual $acc) {
+            null
         } else if (test-names $acc | is-empty) {
             problem warning $it.id "cannot read a test name in --acceptance"
         } else { null }

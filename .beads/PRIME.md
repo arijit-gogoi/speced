@@ -32,6 +32,8 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
 
 - An invariant names its tests in `--acceptance`, so that `speced-lint` can find them: test names split
   by commas, such as `expired_token_is_refused`, or `<file>: <test name>` parts split by "; ".
+  If no test can check it, because it depends on judgment, write `manual: <who checks it and why>`
+  instead. Use this only when a test is not possible.
 - A finding gives its source in the description. Mark a claim without one as "not verified".
 - An unanswered question that blocks work is a spike, never a guess.
 - A risk is a decision with the label `risk`, which blocks the tasks it affects. When the user
@@ -128,7 +130,7 @@ nu .beads/scripts/speced-view.nu --graph <id> --open   # draw what links to an i
 - `speced-lint` reports links between the wrong kinds, spec items that are not pinned, IDs whose
   letter does not match the kind, open work that cites a closed item, missing `--spec-id` files and
   formula conditions with an unknown value. These are errors, and it exits with 1. Invariants without
-  tests and findings without a source are warnings.
+  tests or `manual:`, and findings without a source, are warnings.
 - `--tests` looks for each test name in its file, or in the files that git tracks, and runs it with the
   command in `custom.speced.test`. In it, `{test}` stands for the name and `{file}` for the file.
   Nushell runs the command. Set it once:
