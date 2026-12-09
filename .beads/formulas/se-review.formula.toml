@@ -1,43 +1,56 @@
 formula = "se-review"
-description = "Try to refute a plan before it is built. Ends in GO or NO-GO."
-version = 1
+description = "Review a plan, a bug, the code or a module against the spec, and fix what the spec can fix."
+version = 2
 type = "workflow"
 phase = "vapor"
 
+[vars.subject]
+description = "plan: test a plan. bug: trace and fix a bug. code: compare the code with the spec. module: deepen a module"
+default = "plan"
+enum = ["plan", "bug", "code", "module"]
+
 [vars.target]
-description = "The ID of an epic or a task, or all for the whole spec"
+description = "plan: an epic, a task or all. bug: a bug ID or the failure. code: an epic or all. module: a path or shallowest"
 required = true
+
+[vars.task]
+description = "The task that was being built when the bug was found"
+default = "none"
 
 [[steps]]
 id = "read"
-title = "Read the spec of {{target}}"
+title = "Read the spec for {{subject}}: {{target}}"
 description = '''
-Target: {{target}}
+Subject: {{subject}}. Target: {{target}}. Task: {{task}}.
 
 Skip this formula for a small change that is easy to undo. A review of a
-trivial change only invents problems.
+trivial change only invents problems. A bug is always recorded, though.
 
 Read the items themselves, not your memory of the conversation:
 
 1. The goal and all constraints:
    `bd list --type goal --status pinned --json`, then the same with
    `--type constraint --limit 0`
-2. For an epic: `bd show <epic> --json`, and its tasks with
-   `bd list --parent <epic> --limit 0`
-3. Each task in scope that is not closed: `bd show <task> --json`
-
-For `all`, do this for every open epic, and for the open tasks that have
-none.
+2. The risks that the user has accepted or still has to decide:
+   `bd list --all --type decision --label risk --json`
+3. What the target names:
+   - plan or code: for an epic, `bd show <epic> --json` and its tasks
+     with `bd list --parent <epic> --all --limit 0`. For a task,
+     `bd show <task> --json`. For `all`, every open epic, and the tasks
+     that have none.
+   - bug: the bug with `bd show <bug> --json`, or the failure as given.
+     For a task other than none, `bd show <task> --json`.
+   - module: the items whose text or `spec_id` names the module.
 
 Look for gates from an earlier review with `bd show <task>`. Their titles
-start with "Review:". Check first whether the problem that each one names
-is solved.
+start with "Review:". Check whether the problem each one names is solved.
 '''
 
 [[steps]]
-id = "evidence"
-title = "Collect evidence"
+id = "refute-plan"
+title = "Try to refute the plan: {{target}}"
 needs = ["read"]
+condition = "{{subject}} == plan"
 description = '''
 Review as a senior engineer who doubts this plan. Evidence gives you that
 role, so collect it first:
@@ -46,15 +59,10 @@ role, so collect it first:
   them.
 - The findings: a decision that contradicts one is a problem.
 - Current practice: look up every claim about a library, a standard or a
-  best practice that you are not sure of.
-'''
+  best practice that you are not sure of. Use `se-spike` for a question
+  that needs more than a quick look.
 
-[[steps]]
-id = "refute"
-title = "Try to refute the plan"
-needs = ["evidence"]
-description = '''
-For each of these, look for the case where the plan breaks:
+Then, for each of these, look for the case where the plan breaks:
 
 1. Goal: does it solve the real problem, or only something close to it?
 2. Missing invariant: what can go wrong that no invariant catches? Most
@@ -68,51 +76,219 @@ For each of these, look for the case where the plan breaks:
    treat a rule without one as a BLOCK.
 7. Size of tasks: is one too vague to start, or too small to matter?
 
-Give every problem a file and line, an item ID or a source as evidence,
-and one class:
-
-- BLOCK: building this plan ships a real defect.
-- HARDEN: a new or sharper invariant prevents the problem. Draft it with
-  its test.
-- NOTE: good to know. A problem without evidence is always a NOTE, marked
-  "not verified".
-
 Do not replace the goal of the user with your own.
 '''
 
 [[steps]]
-id = "verdict"
-title = "Give the verdict: GO or NO-GO"
-needs = ["refute"]
+id = "trace-bug"
+title = "Find the cause of: {{target}}"
+needs = ["read"]
+condition = "{{subject}} == bug"
 description = '''
-The verdict is NO-GO if there is at least one BLOCK, and GO otherwise.
+Reproduce the failure if you can. Find the file and line where the
+behavior goes wrong, and state the root cause in one sentence. Do not fix
+it yet.
 
-For NO-GO, put a gate on every open task that a BLOCK affects, also if it
-is claimed already:
-`bd gate create --blocks <task> --title "Review: <task>" --reason "<problem, evidence, and what solves it>"`
+Look for earlier bugs with the same cause:
+`bd list --all --type bug --limit 0`, and
+`bd query "description=<word>" --all` for a word from the cause. Look for
+other code that goes wrong in the same way.
 
-Use one gate for each problem and task, so that each can be resolved
-alone. If the problem is in the goal or in a constraint, it affects every
-open task in scope. Then run `bd ready --exclude-type epic`, and check
-that none of these tasks is listed.
+Then decide what the spec must learn:
 
-If a gate of an earlier review names a problem that is now solved, resolve
-it: `bd gate resolve <gate> --reason "<what solved it>"`. If the user
-accepts the risk instead, use their words as the reason. Resolve no other
-gate.
+1. Does an invariant already forbid this? Then the bug links to it, and
+   its acceptance criteria get the missing test.
+2. Would a new invariant catch this kind of bug? Usually yes. Write it as
+   behavior that a test can check, not as a rule about one file. Say what
+   must hold rather than what is forbidden. Name its test.
+3. Is an interface wrong, or was the wrong thing built? That change goes
+   to `se-spec`.
 
-This formula changes only its own gates.
+No invariant is needed for a plain typo, a one-time migration, or a fault
+in a dependency that an upgrade fixes. Write down which one it is. If a
+dependency is at fault, a constraint such as the lowest version that
+works goes to `se-spec`.
+
+The bug is recorded either way. In the verdict it is a HARDEN with its
+invariant, or a NOTE with the reason why none is needed.
+'''
+
+[[steps]]
+id = "compare-code"
+title = "Compare the code with the spec: {{target}}"
+needs = ["read"]
+condition = "{{subject}} == code"
+description = '''
+Run `nu .beads/scripts/speced-lint.nu --tests` first. It reports the
+structure of the spec, and the named tests that are missing or fail. Its
+errors are BLOCKs. Then judge what a script cannot. Use pinned items
+only, and give a file and line as evidence for every result.
+
+Invariants: turn each one into a claim about the code, and check it.
+
+- HOLDS: the code does this, and the named test exists and checks it.
+- VIOLATED: the code does something else. This is a BLOCK.
+- NOT PROVEN: you cannot tell, or the test does not check the claim.
+  This is a HARDEN.
+
+Interfaces: find the code behind each one.
+
+- MATCHES: the code has the shape that the spec gives.
+- DIFFERS: it exists with another shape. This is a BLOCK.
+- MISSING: it does not exist. This is a BLOCK.
+- EXTRA: the code offers something to the outside world that no
+  interface describes. This is a NOTE.
+
+For both: if no code for an item exists yet, and only open tasks cite it,
+call it NOT BUILT and only count it. If code for it exists, judge that
+code, even when an open task still adds its test.
+
+Closed tasks: look for the work that each one claims. Call it STALE if
+there is no sign of it. This is a BLOCK. Skip a closed task whose cited
+items are all closed, because its work was withdrawn on purpose.
+
+While you read the code, note a module that is much harder to use than
+it should be. Suggest `se-review` with `subject=module` for it.
+'''
+
+[[steps]]
+id = "deepen-module"
+title = "Design a deeper module: {{target}}"
+needs = ["read"]
+condition = "{{subject}} == module"
+description = '''
+This is for spare time. Run the full test suite, and stop if a test
+fails. Run `bd list --status in_progress`, and stop if that work touches
+the same code. Keep the list of tests that passed.
+
+A deep module hides much behind a small interface. A shallow one is as
+hard to use as to write. Choose exactly one. For shallowest, take the
+shallowest one that the spec touches. Look for:
+
+- a function that only passes its arguments on
+- a caller that must set several options correctly
+- the same idea repeated in two layers
+- a change that always touches many files
+- a bug that came from a confusing interface:
+  `bd list --all --type bug --limit 0`
+
+State the defect in one or two sentences, with file and line. It must
+cause real trouble: many files to change, much to remember, or a hidden
+fact that callers must know. If you find none, tell the user and stop.
+
+Design the new shape. Look in the good modules of this project first.
+These usually help:
+
+- Move the hard part inside, and give callers the simple way.
+- Shape the interface so that an error cannot happen.
+- Keep each decision in one module.
+- Use one general function in place of several special ones.
+
+Do not add a layer for code that is used once. The new interface must be
+smaller than the old one. Write down both. The change is a HARDEN: an
+invariant that keeps the module deep, and a task for the change.
+'''
+
+[[steps]]
+id = "verdict"
+title = "Give the verdict and fix what the spec can fix"
+needs = ["refute-plan", "trace-bug", "compare-code", "deepen-module"]
+description = '''
+Give every problem a file and line, an item ID or a source as evidence,
+and one class:
+
+- BLOCK: building or keeping this ships a real defect.
+- HARDEN: a new invariant, a new test or a new task prevents it.
+- NOTE: good to know. A problem without evidence is a NOTE, marked
+  "not verified".
+
+A BLOCK that matches an accepted risk is a NOTE, unless its evidence has
+changed. An accepted risk is a closed decision with the label `risk`.
+
+Act on each problem. PRIME has the commands.
+
+- HARDEN: create the invariant, pinned, with its test in `--acceptance`,
+  and link it to the work that must keep it. You may add a test to the
+  acceptance criteria of an existing invariant, because its rule stays
+  the same. Repeat its old tests, because the command replaces them.
+- A bug: create it with what happened, the cause with file and line,
+  and `--deps "validates:<invariant>"`. Without an invariant, end its
+  text with "No invariant: <reason>". Link it to its epic. A task other
+  than none (here: {{task}}) also validates the invariant.
+- A BLOCK that a new invariant, task or bug fixes: create it and link
+  it. A new task that must come first blocks the affected tasks.
+- A BLOCK that needs a change to a goal, a constraint, an interface or
+  the text of an existing invariant: gate every open task <t> it
+  affects. Then hand the change to `se-spec`.
+  `bd gate create --blocks <t> --title "Review: <t>" --reason "<why>"`
+- A BLOCK that only the user can settle, because it is a trade-off:
+  create a decision with the label `risk`, the problem and its evidence,
+  and run `bd dep add <task> <decision>` for every task it affects.
+
+Use one gate or decision for each problem, so that each can be settled
+alone. A problem in the goal or a constraint affects every open task in
+scope. If a gate of an earlier review names a problem that is now
+solved, resolve it with `bd gate resolve <gate> --reason "<fix>"`.
+
+The verdict is NO-GO if a BLOCK waits for `se-spec` or the user, and GO
+otherwise. Run `bd ready --exclude-type epic` and check that no task
+with a gate or an open decision is listed.
+
+This formula writes gates, risk decisions, bugs, new invariants, tests
+in their acceptance criteria, tasks and links. With subject bug, it also
+writes the test and the fix.
+'''
+
+[[steps]]
+id = "fix-bug"
+title = "Fix the bug with a test"
+needs = ["verdict"]
+condition = "{{subject}} == bug"
+description = '''
+If the fix needs a change that went to `se-spec`, run that first.
+
+Claim the bug with `bd update <bug> --claim`. Write the test that the
+invariant names. Put the ID of the invariant in the name of the test or
+in a comment beside it. Run it and see it fail because of this bug, not
+because of a mistake in the test. Run a test for a hang with a time limit
+of its own. Without an invariant, still write a test if one makes sense.
+
+Fix the root cause, not the symptom. Run the new test and see it pass.
+Then run the full test suite and see it pass. If something else fails,
+find out why before you change more code.
+
+Put the test and the fix in one commit. Its message states the cause and
+names the bug and the invariant. Follow the project's own rules about
+commits, and ask first if it has none. If the fix cannot be separated
+from the task {{task}}, the commit of that task carries it and names the
+bug.
+
+After the commit, run
+`bd close <bug> --reason "<tests that passed>, <commit>"`.
 '''
 
 [[steps]]
 id = "hand-over"
 title = "Report and hand over"
-needs = ["verdict"]
+needs = ["verdict", "fix-bug"]
 description = '''
 Tell the user the verdict first. Then list every BLOCK, HARDEN and NOTE
-with its evidence, and name the tasks that now have a gate.
+with its evidence, and the items this run created. Name the tasks that
+now have a gate or wait for a decision, and ask the user each risk
+decision. Close a decision only with their answer as the reason. If they
+reject the risk, the change it needs goes to `se-spec`.
 
-Offer to run `se-spec` with the drafted invariants and the changes that
-solve each BLOCK. After a NO-GO, run `se-review` again when those changes
-are made.
+For code, give the results worst first: VIOLATED, DIFFERS, MISSING,
+STALE, then errors of speced-lint, then EXTRA and NOT PROVEN. Count what
+holds or is NOT BUILT, but do not list it.
+
+Then hand over:
+
+- plan: after a NO-GO, run `se-review` again when `se-spec` and the
+  user have settled each BLOCK.
+- bug: go back to the `se-build` run of {{task}}, if there is one.
+- code: `se-review` with `subject=bug` for each new bug.
+- module: `se-build` for the new task. Behavior stays the same, and no
+  test may change what it expects. Every test from the first run must
+  still pass, and the new interface must be smaller.
 '''

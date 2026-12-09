@@ -1,5 +1,5 @@
 formula = "se-spec"
-description = "Create the spec of a project, or change named items in it."
+description = "Sharpen an idea, then create the spec of a project or change named items in it."
 version = 1
 type = "workflow"
 phase = "vapor"
@@ -14,8 +14,55 @@ default = "change"
 enum = ["new", "from-code", "change"]
 
 [[steps]]
+id = "interview"
+title = "Sharpen the request: {{request}}"
+description = '''
+Mode: {{mode}}. Request: {{request}}
+
+Skip this step when the request is clear, and close it with the reason
+"request is clear". A change that names its items is usually clear.
+
+Read the goal, the constraints and the code that the request touches
+first. Never ask what you can find there. Judge how well the user knows
+the subject, how settled the idea is, and how hard they want to be
+challenged. Go easy on an idea that is still forming, and press hard on
+a plan that is about to be built.
+
+Work down this list, and skip whatever is clear already:
+
+1. Goal: what must it do, in one sentence?
+2. Done: what can we observe that shows it works?
+3. Limits of the work: what is left out on purpose?
+4. Fixed choices: which technology or pattern is required, and which is
+   forbidden?
+5. Surface: which command, API, file or setting does the outside world
+   use?
+6. Edge: which input breaks the simple case?
+7. Unknown: what do we not know yet?
+
+Ask one question per message. Recommend an answer, give the reason in
+one sentence, and offer the alternatives. Then wait. The user decides,
+and you only recommend.
+
+An answer that nobody has becomes a spike. Never turn a guess into a
+constraint. If the text of an item depends on the answer, run `se-spike`
+for that question first. Otherwise the user approves text that has to
+change.
+
+Stop as soon as all of these hold:
+
+- The goal is one sentence with one meaning.
+- Every limit that the user stated or implied is written down.
+- Every unknown that blocks work is answered or is a spike.
+
+Write a short summary of the answers, and use it as the request in the
+next steps. Add nothing of your own.
+'''
+
+[[steps]]
 id = "read"
 title = "Read what exists for: {{request}}"
+needs = ["interview"]
 description = '''
 Mode: {{mode}}. Request: {{request}}
 
@@ -24,8 +71,7 @@ Follow the part for your mode. Write nothing yet.
 new: Run `bd list --type goal --status pinned`. The error
 `invalid issue type "goal"` means that the project has no spec yet. If
 there is a goal already, this is a change, so burn this run and start
-again with `mode=change`. If the request can be read in more than one way,
-stop and offer the user `se-grill` first.
+again with `mode=change`.
 
 from-code: Read the README, the manifest, the entry points, the public
 commands and APIs, the settings and the tests.
@@ -36,8 +82,8 @@ one with `bd show <id> --json`, and see what cites it with
 `bd dep list <id> --direction up`. If the request does not say what should
 change, ask the user.
 
-If the request came from another formula, use only what that formula
-handed over.
+If the request came from another formula, or from the interview, use
+only what it handed over.
 '''
 
 [[steps]]

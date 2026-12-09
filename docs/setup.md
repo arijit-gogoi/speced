@@ -24,24 +24,56 @@ The Beads data is backed up to the git remote of the project, in `refs/dolt/data
 2. Copy the speced files, and set the kinds:
 
    ```
-   New-Item -ItemType Directory -Force .beads\formulas
+   New-Item -ItemType Directory -Force .beads\formulas, .beads\scripts
    Copy-Item <speced>\.beads\PRIME.md .beads\
    Copy-Item <speced>\.beads\formulas\*.toml .beads\formulas\
+   Copy-Item <speced>\.beads\scripts\*.nu .beads\scripts\
    bd config set types.custom goal,constraint,interface,finding,invariant
    ```
 
-   `bd prime` now prints PRIME.md, and `bd formula list` shows 8 formulas. To use the formulas in every
-   project instead, copy them to `~/.beads/formulas/`.
+   `bd prime` now prints PRIME.md, and `bd formula list` shows 4 formulas. To use the formulas in every
+   project instead, copy them to `~/.beads/formulas/`. The scripts need Nushell (`nu`).
 
-3. Commit `.beads/` and push the code:
+3. Add the hooks that run `speced-lint`. `bd init` sets `core.hooksPath` to `.beads/hooks`. Add these
+   lines at the end of `.beads/hooks/pre-push`, after the Beads section, which `bd hooks install`
+   replaces without touching the rest:
 
    ```
-   git add .beads
+   # speced: check the spec before a push.
+   if [ -f .beads/scripts/speced-lint.nu ]; then
+     nu .beads/scripts/speced-lint.nu --tests || exit 1
+   fi
+   ```
+
+   Then add this to `"hooks"` in `.claude/settings.json`, so that Claude sees the errors after each
+   change to the spec:
+
+   ```json
+   "PostToolUse": [
+     {
+       "matcher": "Bash|PowerShell",
+       "hooks": [
+         {
+           "type": "command",
+           "command": "nu --stdin \"$CLAUDE_PROJECT_DIR/.beads/scripts/speced-lint.nu\" --hook"
+         }
+       ]
+     }
+   ]
+   ```
+
+   If the invariants name tests, set the command that runs one of them. `{test}` stands for its name:
+   `bd config set custom.speced.test "cargo test {test}"`.
+
+4. Commit `.beads/` and `.claude/`, and push the code:
+
+   ```
+   git add .beads .claude
    git commit -m "chore: add speced"
    git push
    ```
 
-4. Push the data. The plain `bd dolt push` refuses to adopt the git origin on its own, and
+5. Push the data. The plain `bd dolt push` refuses to adopt the git origin on its own, and
    `bd dolt remote add` refuses a URL that matches the git origin. So give consent on the first push:
 
    ```
@@ -51,7 +83,7 @@ The Beads data is backed up to the git remote of the project, in `refs/dolt/data
    It adds the Dolt remote `origin`, sets `sync.remote`, and commits `.beads/config.yaml`. Run
    `git push` again for that commit. Later pushes need only `bd dolt push`.
 
-5. Check the backup. In a new clone, `bd bootstrap` restores the items and the kinds:
+6. Check the backup. In a new clone, `bd bootstrap` restores the items and the kinds:
 
    ```
    git clone <url> check
@@ -89,6 +121,7 @@ remove a `SPEC.md`.
    Add-Content .git\info\exclude ".beads.gate.lock"
    ```
 
-4. Copy the speced files and set the kinds, as in step 2 of the private repo.
+4. Copy the speced files and set the kinds, as in step 2 of the private repo. Add no hooks, because
+   they would be committed. Run `nu .beads/scripts/speced-lint.nu` by hand instead.
 
 5. Check that git sees nothing of Beads: `git status --short` lists no `.beads` path.

@@ -62,7 +62,8 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 ## Project
 
 speced maps every part of cavekit into Beads, so that a project needs no `SPEC.md` and no cavekit
-plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/` and a few Beads settings.
+plugin. It consists of `.beads/PRIME.md`, the formulas in `.beads/formulas/`, two Nushell scripts in
+`.beads/scripts/` and a few Beads settings.
 `docs/cavekit.md` lists where each part of cavekit went, and `docs/setup.md` says how to add speced to a project.
 
 - The spec of this repo lives in Beads. Read the goal with `bd list --type goal --status pinned`, and

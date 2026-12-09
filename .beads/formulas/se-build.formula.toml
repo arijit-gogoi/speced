@@ -102,7 +102,7 @@ Then write the code until the tests pass. Stay within the plan. Record
 other work that you find as a new task.
 
 In the spec, change only tasks and gates. Everything else goes through
-`se-spec`, `se-backprop` or `se-spike`.
+`se-spec`, `se-review` or `se-spike`.
 
 If the spec of this task changes during the build:
 
@@ -125,9 +125,10 @@ If something fails, read the output and decide which it is. Never just try
 again.
 
 - A mistake in the code you just wrote: fix it and run everything again.
-- The spec is wrong, or it does not cover this case: run `se-backprop`
-  with `--var task={{task}}`. Then read the task again, because it may
-  cite a new invariant, and prove that one too.
+- The spec is wrong, or it does not cover this case: run `se-review`
+  with `--var subject=bug --var task={{task}}`, and the failure as its
+  target. Then read the task again, because it may cite a new
+  invariant, and prove that one too.
 '''
 
 [[steps]]
@@ -159,7 +160,8 @@ bd close {{task}} --reason "<what was built>"
 If `bd close` refuses, read why. Never use `--force`.
 
 Tell the user what was built, which tests prove it, and what is ready
-next. Suggest `se-check` after the last task of an epic.
+next. After the last task of an epic, suggest `se-review` with
+`subject=code` and the epic as its target.
 
 To give up on the task after claiming it, run
 `bd gate resolve <gate> --reason "not proven: <why>"`, then

@@ -30,9 +30,19 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
 | `spike` | s | A question to answer within a time limit | open, closed |
 | `decision` | d | A question that the user answers | open, closed |
 
-- An invariant names its tests in `--acceptance`.
+- An invariant names its tests in `--acceptance`, each in backticks: `` `expired_token_is_refused` ``.
 - A finding gives its source in the description. Mark a claim without one as "not verified".
 - An unanswered question that blocks work is a spike, never a guess.
+- A risk is a decision with the label `risk`, which blocks the tasks it affects. The user's answer
+  closes it: `bd close <d> --reason "accepted: <their words>"`. A closed risk is not raised again
+  unless its evidence changes. `bd list --all --type decision --label risk` lists them.
+
+## Small projects
+
+A small project may use only goals, invariants, tasks and bugs, with `se-build` for tasks and
+`se-review` with `subject=bug` for bugs. Add the other kinds when they are needed: a constraint for a
+limit, an interface when others use the project, a finding for a fact from outside, a spike or a
+decision for an open question.
 
 ## Links
 
@@ -72,14 +82,13 @@ bd supersede <old> --with <new>               # then move the links, see below
 
 | The user wants to | Formula | It may change |
 |---|---|---|
-| sharpen a vague idea | `se-grill` | nothing; it hands its answers to `se-spec` |
-| write or change the spec | `se-spec` | every kind |
+| write or change the spec, or sharpen a vague idea | `se-spec` | every kind |
 | answer a question with facts | `se-spike` | its spike, `<idea>-spike` files, new findings, and links to them |
-| test a plan before risky work | `se-review` | gates; it hands new invariants to `se-spec` |
+| test a plan before risky work | `se-review`, `subject=plan` | gates, risks, new invariants, tests in acceptance criteria, tasks, bugs, links |
+| record a bug or a failed test, and fix it | `se-review`, `subject=bug` | the same, and the test and the fix |
+| compare the spec with the code | `se-review`, `subject=code` | the same as for a plan |
+| improve the design of a module | `se-review`, `subject=module` | the same as for a plan; `se-build` changes the code |
 | build a task | `se-build` | the status of tasks, gates, code |
-| compare the spec with the code | `se-check` | nothing |
-| record a bug or a failed test | `se-backprop` | bugs, new invariants, the tests an invariant names, code |
-| improve the design of a module | `se-deepen` | nothing; `se-spec` and `se-build` make the changes |
 
 ```
 bd formula show <formula>                      # its variables
@@ -91,7 +100,9 @@ bd mol burn <run> --force                      # remove the run when it is finis
 
 - Fit the process to the change. A small fix needs only `se-build`. Use the others when the idea is
   vague or a mistake would cost a lot.
-- Show the user every change to a goal, constraint, interface or existing invariant before you write it.
+- Show the user every change to a goal, constraint or interface, and to the text of an existing
+  invariant, before you write it. `se-review` writes new invariants, and adds tests to existing
+  ones, without asking.
 - Do the steps in order, and follow the text of each step. To skip one, close it with a reason.
   When a step tells you to stop, burn the run.
 - `bd mol wisp list` shows runs that an earlier session left open.
@@ -99,6 +110,24 @@ bd mol burn <run> --force                      # remove the run when it is finis
   `bd close` and never `bd gate resolve`, which ignores the order of the steps.
 - A proof gate belongs to `se-build`. Resolve it only after you saw every named test run and pass, and
   name the tests and the commit in `--reason`. When you give a task back, the reason says "not proven".
+
+## Scripts
+
+```
+nu .beads/scripts/speced-lint.nu           # check the rules of the spec
+nu .beads/scripts/speced-lint.nu --tests   # also check that the named tests exist and pass
+nu .beads/scripts/speced-view.nu           # print the whole spec as one Markdown document
+```
+
+- `speced-lint` reports links between the wrong kinds, spec items that are not pinned, IDs whose
+  letter does not match the kind, open work that cites a closed item, missing `--spec-id` files and
+  formula conditions with an unknown value. These are errors, and it exits with 1. Invariants without
+  tests and findings without a source are warnings.
+- `--tests` looks for each test name in the files that git tracks, and runs it with the command in
+  `custom.speced.test`, where `{test}` stands for the name. Nushell runs the command. Set it once:
+  `bd config set custom.speced.test "cargo test {test}"`.
+- A hook runs `speced-lint` after `bd` changes the spec, and `--tests` before `git push`.
+- Read the output of `speced-view`, but never commit it. Beads stays the only source.
 
 ## Writing
 

@@ -24,14 +24,14 @@ longer follow them.
 
 | Cavekit | speced |
 |---|---|
-| `grill` | `se-grill` |
+| `grill` | The step `interview` of `se-spec` |
 | `spec` (new, from code, amend) | `se-spec` |
-| `spec` with `bug:`, and `backprop` | `se-backprop` |
+| `spec` with `bug:`, and `backprop` | `se-review` with `subject=bug` |
 | `research` | `se-spike` |
-| `review` | `se-review` |
+| `review` | `se-review` with `subject=plan` |
 | `build` | `se-build` |
-| `check` | `se-check` |
-| `deepen` | `se-deepen` |
+| `check` | `speced-lint` for the structure and the named tests, and `se-review` with `subject=code` for the rest |
+| `deepen` | `se-review` with `subject=module` |
 | `caveman` | "Writing" in PRIME. The symbols and clipped grammar are dropped on purpose. |
 | `/ck:` commands | "Which formula to run" in PRIME |
 
@@ -47,7 +47,7 @@ longer follow them.
 | Escaped pipes in table cells | Not needed |
 | Each command writes only its own sections | "Which formula to run" in PRIME |
 | `spec` is the only general editor | `se-spec` |
-| Show a diff and write after the user agrees | PRIME, and a gate in `se-spec` |
+| Show a diff and write after the user agrees | PRIME, and a gate in `se-spec`. Changed: `se-review` writes new invariants and bugs without asking. A change to an existing rule still goes through `se-spec`. |
 | Remove the oldest bugs when the file is over 500 lines | Not needed, because nobody loads the whole spec |
 | Fit the process to the change | "Which formula to run" in PRIME |
 | The user approves the plan | Human gate in `se-build` |
@@ -55,13 +55,13 @@ longer follow them.
 | A task is done only when its tests pass | Proof gate in `se-build` |
 | The full test suite passes at the end | The step `prove` of `se-build` |
 | `build --next`, `build --all` | `bd ready --exclude-type epic` gives the order. Each task gets its own run of `se-build`. |
-| A failed test goes to `backprop`, never a blind retry | `se-build` hands over to `se-backprop` |
-| Every bug is recorded, with an invariant if possible | `se-backprop` |
+| A failed test goes to `backprop`, never a blind retry | `se-build` hands over to `se-review` with `subject=bug` |
+| Every bug is recorded, with an invariant if possible | `se-review` with `subject=bug` |
 | Every finding has a source, or is marked | PRIME and `se-spike` |
 | `research` hands its rows to `spec` | Changed: `se-spike` writes its own findings, because a new finding changes no existing rule. Anything else goes to `se-spec`. |
-| Review findings need evidence and end in GO or NO-GO | `se-review`, with a gate on each affected task |
-| `check` writes nothing | `se-check` |
+| Review findings need evidence and end in GO or NO-GO | `se-review`, with a gate or a decision labelled `risk` on each affected task |
+| `check` writes nothing | `speced-lint`. Changed: `se-review` with `subject=code` records what it finds as bugs, tasks and invariants. |
 | One commit per task, which names the task and its invariants | `se-build` |
-| One commit for a bug, its invariant, the test and the fix | `se-backprop`. The spec part is in Beads, so the commit names the items. |
+| One commit for a bug, its invariant, the test and the fix | `se-review` with `subject=bug`. The spec part is in Beads, so the commit names the items. |
 | No sub-agents, except to gather sources for research | The formulas run in the main session. `se-spike` keeps the exception. |
-| No dashboards or extra programs | speced adds no program. `bd list` shows the state. |
+| No dashboards or extra programs | Changed: two small Nushell scripts in `.beads/scripts/`. `speced-lint` checks the rules, and `speced-view` prints the spec on demand. `bd list` shows the state. |
