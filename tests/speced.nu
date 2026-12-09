@@ -314,6 +314,7 @@ def tests [] {
                 let stamp = (open --raw ($proj | path join .beads/speced-version) | str trim)
                 check ($stamp == $commit) $"the stamp is ($stamp), the source is at ($commit)"
                 # What speced-i19 adds to a project that had no database.
+                has $r.stdout "created the Beads database" "install"
                 let kinds = (bd-ok config get types.custom --json | from json | get value)
                 check ($kinds == "goal,constraint,interface,finding,invariant") $"types.custom is ($kinds)"
                 let hooks = (git-ok $proj rev-parse --git-path hooks)

@@ -35,9 +35,9 @@ const LINT_HOOK = {
     }]
 }
 
+# Stop with an error. `main` prints it and exits with 2.
 def fail [text: string] {
-    print -e $"speced-install: ($text)"
-    exit 2
+    error make {msg: $text}
 }
 
 # Run git and return its trimmed output, or null when git fails.
@@ -185,7 +185,7 @@ def install [project: path, src: record, no_hooks: bool] {
     let created = if ($project | path join .beads metadata.json | path exists) { [] } else {
         let r = (^bd init --skip-agents --non-interactive --quiet | complete)
         if $r.exit_code != 0 { fail $"bd init failed: ($r.stdout)($r.stderr)" }
-        ["the Beads database (bd init --skip-agents)"]
+        ["created the Beads database (bd init --skip-agents)"]
     }
     let copied = (source-files $src.dir | each {|rel|
         write-if-new $project $rel (bytes ($src.dir | path join $rel))
@@ -195,20 +195,10 @@ def install [project: path, src: record, no_hooks: bool] {
         (add-pre-push $project) ++ (add-claude-hooks $project)
     }
     let stamp = (write-if-new $project $STAMP ($"($src.commit)\n" | into binary))
-    $created ++ $copied ++ $kinds ++ $hooks ++ $stamp
+    $created ++ ($copied ++ $kinds ++ $hooks ++ $stamp | each { $"changed ($in)" })
 }
 
-# Install speced into a project, or update it.
-def main [
-    project?: path    # The folder of the project. Without it, the current folder
-    --from: path      # Take the files from this clone of speced, not from GitHub
-    --no-hooks        # Add no pre-push hook and no hooks for Claude Code
-    --check           # Change nothing. Exit with 1 when the versions differ
-] {
-    let project = ($project | default $env.PWD | path expand)
-    if ($project | path type) != "dir" { fail $"($project) is not a folder" }
-    let from = if $from == null { null } else { $from | path expand }
-
+def start [project: path, from: any, no_hooks: bool, check: bool] {
     if $check {
         let have = (stamp-of $project)
         let want = (source-commit $from)
@@ -222,10 +212,28 @@ def main [
     let result = (try { {changed: (install $project $src $no_hooks)} } catch {|e| {error: $e.msg} })
     if $src.temp { try { rm -rf $src.dir } }
     if "error" in $result { fail $result.error }
-    for c in $result.changed { print $"changed ($c)" }
+    for c in $result.changed { print $c }
     if ($result.changed | is-empty) {
         print $"up to date with ($src.commit)"
     } else {
         print $"speced is at ($src.commit)"
+    }
+}
+
+# Install speced into a project, or update it.
+def main [
+    project?: path    # The folder of the project. Without it, the current folder
+    --from: path      # Take the files from this clone of speced, not from GitHub
+    --no-hooks        # Add no pre-push hook and no hooks for Claude Code
+    --check           # Change nothing. Exit with 1 when the versions differ
+] {
+    let project = ($project | default $env.PWD | path expand)
+    let from = if $from == null { null } else { $from | path expand }
+    try {
+        if ($project | path type) != "dir" { fail $"($project) is not a folder" }
+        start $project $from $no_hooks $check
+    } catch {|e|
+        print -e $"speced-install: ($e.msg)"
+        exit 2
     }
 }
