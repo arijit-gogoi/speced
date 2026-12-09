@@ -62,6 +62,9 @@ The Beads data is backed up to the git remote of the project, in `refs/dolt/data
    ]
    ```
 
+   Not verified: this hook was tried only with a payload piped in by hand under Git Bash, not in a
+   live Claude Code session.
+
    If the invariants name tests, set the command that runs one of them. `{test}` stands for its name:
    `bd config set custom.speced.test "cargo test {test}"`.
 

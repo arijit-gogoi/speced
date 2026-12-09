@@ -34,9 +34,10 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
   by commas, such as `expired_token_is_refused`, or `<file>: <test name>` parts split by "; ".
 - A finding gives its source in the description. Mark a claim without one as "not verified".
 - An unanswered question that blocks work is a spike, never a guess.
-- A risk is a decision with the label `risk`, which blocks the tasks it affects. The user's answer
-  closes it: `bd close <d> --reason "accepted: <their words>"`. A closed risk is not raised again
-  unless its evidence changes. `bd list --all --type decision --label risk` lists them.
+- A risk is a decision with the label `risk`, which blocks the tasks it affects. When the user
+  accepts it, close it with `bd close <d> --reason "accepted: <their words>"`, and it is not raised
+  again unless its evidence changes. When they reject it, it stays open until `se-spec` has made the
+  change. `bd list --all --type decision --label risk` lists them.
 
 ## Small projects
 
@@ -128,7 +129,9 @@ nu .beads/scripts/speced-view.nu           # print the whole spec as one Markdow
   command in `custom.speced.test`. In it, `{test}` stands for the name and `{file}` for the file.
   Nushell runs the command. Set it once:
   `bd config set custom.speced.test "cargo test {test}"`.
-- A hook runs `speced-lint` after `bd` changes the spec, and `--tests` before `git push`.
+- If the project has the hooks from speced's `docs/setup.md`, they run `speced-lint` after `bd`
+  changes the spec, and `--tests` before `git push`. Otherwise run it yourself after you change the
+  spec and before you push.
 - Read the output of `speced-view`, but never commit it. Beads stays the only source.
 
 ## Writing

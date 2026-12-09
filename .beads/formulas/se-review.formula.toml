@@ -186,7 +186,9 @@ These usually help:
 
 Do not add a layer for code that is used once. The new interface must be
 smaller than the old one. Write down both. The change is a HARDEN: an
-invariant that keeps the module deep, and a task for the change.
+invariant that keeps the module deep, and a task for the change. If a
+pinned interface describes the module, the new interface goes to
+`se-spec` first, and the user approves it there.
 '''
 
 [[steps]]
@@ -203,7 +205,8 @@ and one class:
   "not verified".
 
 A BLOCK that matches an accepted risk is a NOTE, unless its evidence has
-changed. An accepted risk is a closed decision with the label `risk`.
+changed. An accepted risk is a closed decision with the label `risk`
+whose close reason starts with "accepted:".
 
 Act on each problem. PRIME has the commands.
 
@@ -222,8 +225,9 @@ Act on each problem. PRIME has the commands.
   affects. Then hand the change to `se-spec`.
   `bd gate create --blocks <t> --title "Review: <t>" --reason "<why>"`
 - A BLOCK that only the user can settle, because it is a trade-off:
-  create a decision with the label `risk`, the problem and its evidence,
-  and run `bd dep add <task> <decision>` for every task it affects.
+  create a decision with the problem and its evidence, and run
+  `bd dep add <task> <d>` for every task it affects.
+  `bd create "<risk>" -t decision -l risk -d "<problem, evidence>"`
 
 Use one gate or decision for each problem, so that each can be settled
 alone. A problem in the goal or a constraint affects every open task in
@@ -275,8 +279,10 @@ description = '''
 Tell the user the verdict first. Then list every BLOCK, HARDEN and NOTE
 with its evidence, and the items this run created. Name the tasks that
 now have a gate or wait for a decision, and ask the user each risk
-decision. Close a decision only with their answer as the reason. If they
-reject the risk, the change it needs goes to `se-spec`.
+decision. If they accept the risk, close the decision with
+`bd close <d> --reason "accepted: <their words>"`. If they reject it,
+leave the decision open, and hand the change it needs to `se-spec`.
+Close it with "rejected: <the change>" only after that change is made.
 
 For code, give the results worst first: VIOLATED, DIFFERS, MISSING,
 STALE, then errors of speced-lint, then EXTRA and NOT PROVEN. Count what
