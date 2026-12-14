@@ -472,6 +472,28 @@ def tests [] {
             }
         }
 
+        # speced-v52
+        v52_old_copy_installs_like_the_new_one: {||
+            with-source {|src, proj|
+                # An old copy of the script: it knows one kind less, and
+                # it is the copy that runs the update.
+                let old = ($proj | path dirname | path join old-install.nu)
+                open --raw $INSTALL
+                | str replace " invariant principle]" " invariant]"
+                | save $old
+                check ((open --raw $old) != (open --raw $INSTALL)) "the old copy equals the new one"
+                let r = (^nu $old $proj --from $src | complete)
+                check ($r.exit_code == 0) $"the old copy exits with ($r.exit_code): ($r.stdout)($r.stderr)"
+                let kinds = (bd-ok config get types.custom --json | from json | get value)
+                check ($kinds == "goal,constraint,interface,finding,invariant,principle") $"types.custom is ($kinds)"
+                let stamp = (open --raw ($proj | path join .beads/speced-version) | str trim)
+                check ($stamp == (git-ok $src rev-parse HEAD)) $"the stamp is ($stamp)"
+                has $r.stdout "speced is at" "the old copy"
+                let again = (install $proj $src)
+                has $again.stdout "up to date" "an install after the old copy"
+            }
+        }
+
         # speced-v49
         v49_install_with_hooks_outside_the_project: {||
             with-source {|src, proj|

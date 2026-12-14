@@ -15,6 +15,8 @@ const REPO = "https://github.com/arijit-gogoi/speced"
 const BRANCH = "main"
 const KINDS = [goal constraint interface finding invariant principle]
 const STAMP = ".beads/speced-version"
+# This file, to compare it with the copy in the source.
+const SELF = path self
 
 const PRE_PUSH = "# speced: check the spec before a push.
 if [ -f .beads/scripts/speced-lint.nu ]; then
@@ -209,6 +211,20 @@ def start [project: path, from: any, no_hooks: bool, check: bool] {
     }
 
     let src = (source-open $from)
+    # A copy that differs from the one in the source would set the kinds
+    # and hooks it knows, not those of the source. Then the copy in the
+    # source does the install.
+    let newest = ($src.dir | path join .beads scripts speced-install.nu)
+    if ($newest | path exists) and ((bytes $newest) != (bytes $SELF)) {
+        let flags = if $no_hooks { [--no-hooks] } else { [] }
+        let r = (^nu $newest $project --from $src.dir ...$flags | complete)
+        if $src.temp { try { rm -rf $src.dir } }
+        print --no-newline $r.stdout
+        if $r.exit_code != 0 {
+            fail ($r.stderr | str trim | str replace --regex '^speced-install: ' '')
+        }
+        return
+    }
     let result = (try { {changed: (install $project $src $no_hooks)} } catch {|e| {error: $e.msg} })
     if $src.temp { try { rm -rf $src.dir } }
     if "error" in $result { fail $result.error }
