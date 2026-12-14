@@ -339,6 +339,10 @@ def tests [] {
             has $prime "| `principle` | p |" "the kinds of PRIME.md"
             has $prime "bd dep add <decision> <principle> -t tracks" "the links of PRIME.md"
             has (step (formula se-build) plan).description $list "se-build plan"
+            # A break is a risk that se-review records, not se-build.
+            has ($prime | str replace --all "\n  " " ") "Record the break as a risk that also tracks the principle" "PRIME.md"
+            let plan = ((step (formula se-build) plan).description | str replace --all --regex '\s+' ' ')
+            has $plan "breaks, and why. Do not record the break here: run `se-review` with `subject=plan`" "se-build plan"
             let review = (formula se-review)
             has (step $review read).description "--type principle" "se-review read"
             for s in [compare-code deepen-module] {

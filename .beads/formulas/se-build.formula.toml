@@ -45,8 +45,9 @@ for a small change that is easy to undo. It names:
 
 - How the plan keeps each invariant that applies, and whether the shape
   of each interface it touches stays the same.
-- Each principle that the plan breaks, and why. The user must accept
-  each break, and it is recorded as PRIME says, before you build.
+- Each principle that the plan breaks, and why. Do not record the
+  break here: run `se-review` with `subject=plan` and this task as its
+  target. Build only after the user has accepted the break.
 - The files to create or edit.
 - The exact name of the test that proves each invariant, because the
   proof gate lists them. Use the tests in its acceptance criteria. If it

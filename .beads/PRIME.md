@@ -37,16 +37,15 @@ counts for the task too, and `bd show <epic> --json` prints it.
   If no test can check it, because it depends on judgment, write `manual: <who checks it and why>`
   instead. Use this only when a test is not possible.
 - A finding gives its source in the description. Mark a claim without one as "not verified".
-- A principle applies to all work without a link. Unlike a constraint, code may break it, but only
-  when the user accepts the break. Record the break as a decision that tracks the principle and
-  blocks the task. When the user accepts it, close it with
-  `bd close <d> --reason "accepted: <their words>"`. `bd dep list <principle> --direction up` lists
-  the breaks.
 - An unanswered question that blocks work is a spike, never a guess.
 - A risk is a decision with the label `risk`, which blocks the tasks it affects. When the user
   accepts it, close it with `bd close <d> --reason "accepted: <their words>"`, and it is not raised
   again unless its evidence changes. When they reject it, it stays open until `se-spec` has made the
   change. `bd list --all --type decision --label risk` lists them.
+- A principle applies to all work without a link. Unlike a constraint, code may break it, but only
+  when the user accepts the break. Record the break as a risk that also tracks the principle:
+  `bd dep add <d> <principle> -t tracks`. `se-review` records it, and `se-build` hands a break to
+  `se-review`. `bd dep list <principle> --direction up` lists the breaks.
 
 ## Small projects
 
