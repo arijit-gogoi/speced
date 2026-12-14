@@ -22,11 +22,11 @@ Mode: {{mode}}. Request: {{request}}
 Skip this step when the request is clear, and close it with the reason
 "request is clear". A change that names its items is usually clear.
 
-Read the goal, the constraints and the code that the request touches
-first. Never ask what you can find there. Judge how well the user knows
-the subject, how settled the idea is, and how hard they want to be
-challenged. Go easy on an idea that is still forming, and press hard on
-a plan that is about to be built.
+Read the goal, the constraints, the principles and the code that the
+request touches first. Never ask what you can find there. Judge how well
+the user knows the subject, how settled the idea is, and how hard they
+want to be challenged. Go easy on an idea that is still forming, and
+press hard on a plan that is about to be built.
 
 Work down this list, and skip whatever is clear already:
 
@@ -34,7 +34,7 @@ Work down this list, and skip whatever is clear already:
 2. Done: what can we observe that shows it works?
 3. Limits of the work: what is left out on purpose?
 4. Fixed choices: which technology or pattern is required, and which is
-   forbidden?
+   forbidden? Which rules of design should all code follow?
 5. Surface: which command, API, file or setting does the outside world
    use?
 6. Edge: which input breaks the simple case?
@@ -96,6 +96,8 @@ ID, title, text, acceptance criteria and links.
 
 - Goal: one sentence with one meaning.
 - Constraints: limits that the user stated or clearly implied.
+- Principles: rules of design for all work that the user stated or
+  clearly implied, such as "parse, don't validate".
 - Interfaces: each command, API, file or setting that the outside world
   uses.
 - Invariants: behavior that a test can check. Name the tests in the
@@ -130,8 +132,9 @@ Show the user the draft. For an existing item, show the old and the new
 text. For a replaced or dropped item, also list the open work that cites
 it.
 
-Only three changes wait for the user: a change to a goal or a constraint,
-a change to the text of an existing invariant, and a dropped interface.
+Only three changes wait for the user: a change to a goal, a constraint
+or a principle, a change to the text of an existing invariant, and a
+dropped interface.
 If the draft has none of them, close this step with
 `bd close <step> --reason "no change needs approval"`. New, changed,
 merged and deepened interfaces do not wait.
@@ -152,18 +155,20 @@ id = "write"
 title = "Write the approved items"
 needs = ["approve"]
 description = '''
-In a project without a spec, first set the custom types. This command
-replaces the whole list, so keep the types that
-`bd config get types.custom` already shows:
+In a project without a spec, first set the custom types with
+`bd config set types.custom <kinds>`. It replaces the whole list, so
+<kinds> keeps the types that `bd config get types.custom` shows, and
+adds those of this list that are missing, all joined by commas:
 
 ```
-bd config set types.custom goal,constraint,interface,finding,invariant
+goal,constraint,interface,finding,invariant,principle
 ```
 
-Create the items that others link to first: goal, constraints, interfaces,
-findings, invariants, then epics, spikes and tasks. Goals, constraints,
-interfaces, findings and invariants need `--status pinned`. PRIME has the
-commands under "Add and change items" and "Links".
+Create the items that others link to first: goal, constraints,
+principles, interfaces, findings, invariants, then epics, spikes and
+tasks. Goals, constraints, principles, interfaces, findings and
+invariants need `--status pinned`. PRIME has the commands under "Add and
+change items" and "Links".
 
 Write exactly what the user approved. If something has to differ, show it
 to them again.

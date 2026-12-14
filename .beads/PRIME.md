@@ -7,13 +7,14 @@ again. In the commands below, `<p>` is the prefix of the project, which starts e
 
 ```
 bd list --type goal --status pinned    # find the goal, then read it with bd show
+bd list --type principle --status pinned  # the rules of design for all work
 bd ready --exclude-type epic           # work that nothing blocks
 bd show <id> --json                    # a task with the full text of all it cites
 ```
 
-Read the goal and the task you work on. Do not load the whole spec. The plain `bd show` prints only
-the titles of linked items, so use `--json` for a task. What its epic cites counts for the task too, and
-`bd show <epic> --json` prints it.
+Read the goal, the principles and the task you work on. Do not load the whole spec. The plain
+`bd show` prints only the titles of linked items, so use `--json` for a task. What its epic cites
+counts for the task too, and `bd show <epic> --json` prints it.
 
 ## Kinds
 
@@ -24,6 +25,7 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
 | `interface` | i | Something the outside world uses: a command, API, file or setting | pinned |
 | `finding` | f | A fact from outside the project, with its source | pinned |
 | `invariant` | v | A rule that a test can check and that always holds | pinned |
+| `principle` | p | A rule of design that guides all work, such as "parse, don't validate" | pinned |
 | `epic` | e | A group of work, described in one or two sentences | open, closed |
 | `task` | t | One piece of work | open, closed |
 | `bug` | b | What went wrong and its cause | open, closed |
@@ -35,6 +37,11 @@ the titles of linked items, so use `--json` for a task. What its epic cites coun
   If no test can check it, because it depends on judgment, write `manual: <who checks it and why>`
   instead. Use this only when a test is not possible.
 - A finding gives its source in the description. Mark a claim without one as "not verified".
+- A principle applies to all work without a link. Unlike a constraint, code may break it, but only
+  when the user accepts the break. Record the break as a decision that tracks the principle and
+  blocks the task. When the user accepts it, close it with
+  `bd close <d> --reason "accepted: <their words>"`. `bd dep list <principle> --direction up` lists
+  the breaks.
 - An unanswered question that blocks work is a spike, never a guess.
 - A risk is a decision with the label `risk`, which blocks the tasks it affects. When the user
   accepts it, close it with `bd close <d> --reason "accepted: <their words>"`, and it is not raised
@@ -56,6 +63,7 @@ decision for an open question.
 | A task or epic uses an interface or finding | `bd dep add <task> <interface> -t tracks` |
 | An invariant catches a bug | `bd dep add <bug> <invariant> -t validates` |
 | A finding answers a spike | `bd dep add <finding> <spike> -t discovered-from` |
+| A decision accepts the break of a principle | `bd dep add <decision> <principle> -t tracks` |
 | Work was found during other work | `bd dep add <new> <work> -t discovered-from` |
 | A task waits for a task, spike or decision | `bd dep add <task> <blocker>` |
 | A task, bug, spike or decision belongs to an epic | `bd dep add <task> <epic> -t parent-child` |
@@ -104,9 +112,9 @@ bd mol burn <run> --force                      # remove the run when it is finis
 
 - Fit the process to the change. A small fix needs only `se-build`. Use the others when the idea is
   vague or a mistake would cost a lot.
-- Only three changes wait for the user: a change to a goal or a constraint, a change to the text of
-  an existing invariant, and the removal of an interface. Show each one before you write it, and
-  wait. Everything else is written without asking: new invariants, tests added to existing ones,
+- Only three changes wait for the user: a change to a goal, a constraint or a principle, a change to
+  the text of an existing invariant, and the removal of an interface. Show each one before you write
+  it, and wait. Everything else is written without asking: new invariants, tests added to existing ones,
   tasks, bugs, and new, changed, merged or deepened interfaces. An interface is removed when it is
   closed and nothing replaces it. Before you ask, open the graph of what links to it, see Scripts.
 - Do the steps in order, and follow the text of each step. To skip one, close it with a reason.

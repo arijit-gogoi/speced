@@ -28,9 +28,9 @@ trivial change only invents problems. A bug is always recorded, though.
 
 Read the items themselves, not your memory of the conversation:
 
-1. The goal and all constraints:
+1. The goal, all constraints and all principles:
    `bd list --type goal --status pinned --json`, then the same with
-   `--type constraint --limit 0`
+   `--type constraint --limit 0` and `--type principle --limit 0`
 2. The risks that the user has accepted or still has to decide:
    `bd list --all --type decision --label risk --json`
 3. What the target names:
@@ -143,6 +143,13 @@ For both: if no code for an item exists yet, and only open tasks cite it,
 call it NOT BUILT and only count it. If code for it exists, judge that
 code, even when an open task still adds its test.
 
+Principles: check the code of the target against each one.
+
+- FOLLOWED: the code keeps it, or a decision closed with "accepted:"
+  allows the break.
+- BROKEN: no accepted decision allows the break. This is a BLOCK that
+  only the user can settle, with a decision that tracks the principle.
+
 Closed tasks: look for the work that each one claims. Call it STALE if
 there is no sign of it. This is a BLOCK. Skip a closed task whose cited
 items are all closed, because its work was withdrawn on purpose.
@@ -176,7 +183,8 @@ State the defect in one or two sentences, with file and line. It must
 cause real trouble: many files to change, much to remember, or a hidden
 fact that callers must know. If you find none, tell the user and stop.
 
-Design the new shape. Look in the good modules of this project first.
+Design the new shape. It keeps every principle of the project. Look in
+the good modules of this project first.
 These usually help:
 
 - Move the hard part inside, and give callers the simple way.
@@ -220,19 +228,21 @@ Act on each problem. PRIME has the commands.
   than none (here: {{task}}) also validates the invariant.
 - A BLOCK that a new invariant, task or bug fixes: create it and link
   it. A new task that must come first blocks the affected tasks.
-- A BLOCK that needs a change to a goal, a constraint, an interface or
-  the text of an existing invariant: gate every open task <t> it
-  affects. Then hand the change to `se-spec`.
+- A BLOCK that needs a change to a goal, a constraint, a principle, an
+  interface or the text of an existing invariant: gate every open task
+  <t> it affects. Then hand the change to `se-spec`.
   `bd gate create --blocks <t> --title "Review: <t>" --reason "<why>"`
 - A BLOCK that only the user can settle, because it is a trade-off:
   create a decision with the problem and its evidence, and run
   `bd dep add <task> <d>` for every task it affects.
   `bd create "<risk>" -t decision -l risk -d "<problem, evidence>"`
+  For a BROKEN principle, the decision also tracks it:
+  `bd dep add <d> <principle> -t tracks`
 
 Use one gate or decision for each problem, so that each can be settled
-alone. A problem in the goal or a constraint affects every open task in
-scope. If a gate of an earlier review names a problem that is now
-solved, resolve it with `bd gate resolve <gate> --reason "<fix>"`.
+alone. A problem in the goal, a constraint or a principle affects every
+open task in scope. If a gate of an earlier review names a problem that
+is now solved, resolve it with `bd gate resolve <gate> --reason "<fix>"`.
 
 The verdict is NO-GO if a BLOCK waits for `se-spec` or the user, and GO
 otherwise. Run `bd ready --exclude-type epic` and check that no task

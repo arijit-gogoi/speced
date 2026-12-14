@@ -39,7 +39,7 @@ def scratch [body: closure] {
         cd $dir
         ^git init -q
         bd-ok init --prefix sx --non-interactive --quiet
-        bd-ok config set types.custom "goal,constraint,interface,finding,invariant"
+        bd-ok config set types.custom "goal,constraint,interface,finding,invariant,principle"
         do $body
         null
     } catch {|e| $e.msg })
@@ -168,14 +168,14 @@ def tests [] {
         # speced-v34
         v34_pinned_kinds_not_ready: {||
             scratch {||
-                for k in [goal constraint interface finding invariant] {
+                for k in [goal constraint interface finding invariant principle] {
                     bd-ok create $"A ($k)" -t $k --status pinned -d $k
                 }
                 bd-ok create Task --id sx-t1 -d task
                 let ready = (bd-ok ready --json | from json)
                 check ("sx-t1" in ($ready | get id)) "the open task is not ready"
                 let kinds = ($ready | get issue_type)
-                for k in [goal constraint interface finding invariant] {
+                for k in [goal constraint interface finding invariant principle] {
                     check ($k not-in $kinds) $"a ($k) is in bd ready"
                 }
             }
@@ -288,8 +288,8 @@ def tests [] {
 
         # speced-v43
         v43_only_three_changes_wait: {||
-            let approve = (step (formula se-spec) approve).description
-            has $approve "Only three changes wait for the user: a change to a goal or a constraint," "se-spec approve"
+            let approve = ((step (formula se-spec) approve).description | str replace --all "\n" " ")
+            has $approve "Only three changes wait for the user: a change to a goal, a constraint or a principle," "se-spec approve"
             has $approve "a change to the text of an existing invariant, and a dropped interface." "se-spec approve"
             has $approve "merged and deepened interfaces do not wait." "se-spec approve"
             has $approve "speced-view.nu --graph <id> --open" "se-spec approve"
@@ -297,6 +297,55 @@ def tests [] {
             has $review "It waits for the user only if an interface is dropped." "se-review"
             let prime = (open --raw ($ROOT | path join .beads/PRIME.md))
             has $prime "Only three changes wait for the user" "PRIME.md"
+            has ($prime | str replace --all "\n" " ") "a change to a goal, a constraint or a principle," "PRIME.md"
+        }
+
+        # speced-v50
+        v50_lint_principle_links: {||
+            scratch {||
+                bd-ok create Rule --id sx-p1 -t principle --status pinned -d rule
+                bd-ok create Old --id sx-p2 -t principle --status pinned -d old
+                bd-ok create New --id sx-p3 -t principle --status pinned -d new
+                bd-ok create Open --id sx-p4 -t principle -d open
+                bd-ok create "Wrong letter" --id sx-v9 -t principle --status pinned -d wrong
+                bd-ok create Break --id sx-d1 -t decision -d break
+                bd-ok dep add sx-d1 sx-p1 -t tracks
+                bd-ok create "Old break" --id sx-d2 -t decision -d "old break"
+                bd-ok dep add sx-d2 sx-p2 -t tracks
+                bd-ok supersede sx-p2 --with sx-p3
+                bd-ok create Task --id sx-t1 -d task
+                bd-ok dep add sx-t1 sx-p1 -t tracks
+                let r = (^nu $LINT | complete)
+                check ($r.exit_code == 1) $"lint exits with ($r.exit_code)"
+                for e in [
+                    "error sx-t1: link not allowed: task tracks principle sx-p1"
+                    "error sx-p4: principle has status open, not pinned"
+                    "error sx-v9: principle needs an ID that ends in -p<number>"
+                    "error sx-d2: cites the closed item sx-p2"
+                ] { has $r.stdout $e "lint" }
+                for ok in ["sx-d1" "sx-p1:" "sx-p2:" "sx-p3"] {
+                    check (not ($r.stdout | str contains $ok)) $"lint reports ($ok): ($r.stdout)"
+                }
+                check (not ($r.stdout | str contains "not a kind of speced")) "lint does not know the kind principle"
+            }
+        }
+
+        # speced-v51
+        v51_principles_in_prime_and_formulas: {||
+            let list = "bd list --type principle --status pinned"
+            let prime = (open --raw ($ROOT | path join .beads/PRIME.md))
+            let start = ($prime | split row "## Kinds" | first)
+            has $start $list "Start here of PRIME.md"
+            has $prime "| `principle` | p |" "the kinds of PRIME.md"
+            has $prime "bd dep add <decision> <principle> -t tracks" "the links of PRIME.md"
+            has (step (formula se-build) plan).description $list "se-build plan"
+            let review = (formula se-review)
+            has (step $review read).description "--type principle" "se-review read"
+            for s in [compare-code deepen-module] {
+                has (step $review $s).description "principle" $"se-review ($s)"
+            }
+            let write = (step (formula se-spec) write).description
+            has ($write | str replace --all "\n" "") "finding,invariant,principle" "se-spec write"
         }
 
         # speced-v45
@@ -316,7 +365,7 @@ def tests [] {
                 # What speced-i19 adds to a project that had no database.
                 has $r.stdout "created the Beads database" "install"
                 let kinds = (bd-ok config get types.custom --json | from json | get value)
-                check ($kinds == "goal,constraint,interface,finding,invariant") $"types.custom is ($kinds)"
+                check ($kinds == "goal,constraint,interface,finding,invariant,principle") $"types.custom is ($kinds)"
                 let hooks = (git-ok $proj rev-parse --git-path hooks)
                 has (open --raw ($proj | path join $hooks | path join pre-push)) "speced-lint.nu --tests" "pre-push"
                 let settings = (open --raw ($proj | path join .claude/settings.json))
@@ -354,7 +403,7 @@ def tests [] {
 
                 check ((bd-ok --readonly export) == $before) "install changed the items"
                 let kinds = (bd-ok config get types.custom --json | from json | get value)
-                check ($kinds == "widget,goal,constraint,interface,finding,invariant") $"types.custom is ($kinds)"
+                check ($kinds == "widget,goal,constraint,interface,finding,invariant,principle") $"types.custom is ($kinds)"
                 let test = (bd-ok config get custom.speced.test --json | from json | get value)
                 check ($test == "echo {test}") $"custom.speced.test is ($test)"
                 check ((open --raw CLAUDE.md) == "mine\n") "install changed CLAUDE.md"

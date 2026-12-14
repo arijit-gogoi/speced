@@ -9,7 +9,8 @@
 # 1 when there is an error, and 2 in hook mode, so that Claude sees it.
 
 const SPEC_KINDS = {
-    goal: g, constraint: c, interface: i, finding: f, invariant: v
+    goal: g, constraint: c, interface: i, finding: f, invariant: v,
+    principle: p
 }
 const WORK_KINDS = {
     epic: e, task: t, bug: b, spike: s, decision: d
@@ -22,6 +23,7 @@ const LINKS = [
     [from, type, to];
     [[task, epic, bug], validates, [invariant]]
     [[task, epic], tracks, [interface, finding]]
+    [[decision], tracks, [principle]]
     [[finding], discovered-from, [spike]]
     [[task, bug, spike, decision], discovered-from,
         [task, bug, spike, decision, epic]]
@@ -102,7 +104,7 @@ def check-links [items] {
 
 def check-closed-cites [items] {
     let closed = ($items
-        | where { $in.issue_type in [invariant, interface, finding] }
+        | where { $in.issue_type in [invariant, interface, finding, principle] }
         | where status == closed
         | get id)
     $items | where status != closed | each {|it|

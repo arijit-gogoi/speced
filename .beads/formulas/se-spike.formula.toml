@@ -80,8 +80,8 @@ and end its text with the source:
   the finding.
 
 This formula writes only its spike, spike files, new findings, and links
-to them. If an answer changes a goal, constraint, interface or
-invariant, hand that to `se-spec`.
+to them. If an answer changes a goal, constraint, principle, interface
+or invariant, hand that to `se-spec`.
 '''
 
 [[steps]]

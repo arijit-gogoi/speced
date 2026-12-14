@@ -12,6 +12,7 @@ const SECTIONS = [
     [kind, heading];
     [goal, Goal]
     [constraint, Constraints]
+    [principle, Principles]
     [interface, Interfaces]
     [finding, Findings]
     [invariant, Invariants]
@@ -78,6 +79,7 @@ def risks [items] {
 const KIND_COLOR = {
     goal: "#3d3520"
     constraint: "#402626"
+    principle: "#2f3a1e"
     interface: "#1f3347"
     finding: "#332b47"
     invariant: "#213a28"
@@ -91,6 +93,7 @@ const KIND_COLOR = {
 const KIND_EDGE = {
     goal: "#d9b45a"
     constraint: "#e06c6c"
+    principle: "#b5d65e"
     interface: "#5ea1e6"
     finding: "#a58bdc"
     invariant: "#6cc08a"

@@ -13,7 +13,7 @@
 
 const REPO = "https://github.com/arijit-gogoi/speced"
 const BRANCH = "main"
-const KINDS = [goal constraint interface finding invariant]
+const KINDS = [goal constraint interface finding invariant principle]
 const STAMP = ".beads/speced-version"
 
 const PRE_PUSH = "# speced: check the spec before a push.

@@ -32,7 +32,7 @@ The script does these things, and prints each file and setting that it changed:
 2. It copies `PRIME.md`, the four formulas and the three scripts into `.beads/`, from `main` of
    `https://github.com/arijit-gogoi/speced`. `--from <folder>` takes them from a clone of speced
    instead. The script refuses a clone in which these files have changes that are not committed.
-3. It adds the five kinds to `types.custom`, and keeps the kinds that the project has.
+3. It adds the six spec kinds to `types.custom`, and keeps the kinds that the project has.
 4. It adds lines that run `speced-lint --tests` to the `pre-push` hook of git, after what is there.
    It adds two hooks to `.claude/settings.json`: `bd prime --hook-json` at the start of each Claude
    Code session, and `speced-lint --hook` after each shell command, so that Claude sees the errors
